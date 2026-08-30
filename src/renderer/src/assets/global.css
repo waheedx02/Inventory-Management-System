@@ -1,0 +1,34 @@
+@import "tailwindcss";
+
+/* Thermal Receipt Printable Styles */
+@media print {
+  /* Hide all app navigation, headers, forms, and desktop panels */
+  body * {
+    visibility: hidden;
+  }
+
+  /* Expose only the printable receipt section */
+  #printable-receipt,
+  #printable-receipt * {
+    visibility: visible;
+  }
+
+  #printable-receipt {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 80mm; /* Standard thermal receipt printer paper width */
+    padding: 10px;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 12px;
+    line-height: 1.4;
+    color: #000;
+    background: #fff;
+  }
+
+  /* Force clean page margins on physical printer */
+  @page {
+    size: 80mm auto;
+    margin: 0;
+  }
+}
