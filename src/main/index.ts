@@ -3,6 +3,7 @@ import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { initDatabase } from './db'
 import { getProducts, addProduct, deleteProduct } from './products'
+import { getCategories, addCategory, deleteCategory } from './categories'
 
 function createWindow(): void {
   // Initialize SQLite database
@@ -41,6 +42,10 @@ app.whenReady().then(() => {
   ipcMain.handle('products:get', () => getProducts())
   ipcMain.handle('products:add', (_, product) => addProduct(product))
   ipcMain.handle('products:delete', (_, id) => deleteProduct(id))
+
+  ipcMain.handle('categories:get', () => getCategories())
+  ipcMain.handle('categories:add', (_, name: string) => addCategory(name))
+  ipcMain.handle('categories:delete', (_, id: number) => deleteCategory(id))
 
   createWindow()
 })

@@ -14,6 +14,11 @@ const api = {
     getAll: () => ipcRenderer.invoke('products:get'),
     add: (product: ProductInput) => ipcRenderer.invoke('products:add', product),
     delete: (id: number) => ipcRenderer.invoke('products:delete', id)
+  },
+  categories: {
+    getAll: () => ipcRenderer.invoke('categories:get'),
+    add: (name: string) => ipcRenderer.invoke('categories:add', name),
+    delete: (id: number) => ipcRenderer.invoke('categories:delete', id)
   }
 }
 

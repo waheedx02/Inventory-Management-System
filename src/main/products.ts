@@ -5,6 +5,7 @@ export interface Product {
   name: string
   sku: string
   category_id: number | null
+  category_name?: string
   price: number
   quantity: number
   min_stock_level: number
@@ -21,7 +22,7 @@ export function getProducts(): Product[] {
   return stmt.all() as Product[]
 }
 
-export function addProduct(product: Omit<Product, 'id' | 'created_at'>): number | bigint {
+export function addProduct(product: Omit<Product, 'id' | 'created_at' | 'category_name'>): number | bigint {
   const stmt = db.prepare(`
     INSERT INTO products (name, sku, category_id, price, quantity, min_stock_level)
     VALUES (@name, @sku, @category_id, @price, @quantity, @min_stock_level)
@@ -31,7 +32,7 @@ export function addProduct(product: Omit<Product, 'id' | 'created_at'>): number 
 }
 
 export function deleteProduct(id: number): boolean {
-  const stmt = db.prepare(`DELETE FROM products WHERE id = ?`)
+  const stmt = db.prepare('DELETE FROM products WHERE id = ?')
   const info = stmt.run(id)
   return info.changes > 0
 }
