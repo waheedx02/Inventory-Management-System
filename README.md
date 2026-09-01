@@ -1,6 +1,22 @@
 # 📦 Inventory Management System
 
-A modern **desktop inventory management application** built with **React, TypeScript, Node.js, SQLite, and Electron**. The application provides a reliable local solution for managing inventory data while maintaining a secure separation between the frontend and backend processes.
+A modern **desktop inventory management application** built with **React, TypeScript, Node.js, SQLite, and Electron**.
+
+The application provides a reliable local solution for managing inventory data, with persistent SQLite storage and a secure separation between the React renderer and Electron's main process.
+
+---
+
+## ✨ Features
+
+* 📦 **Inventory Management** — Add, update, view, and manage products
+* 🗄️ **Persistent Data Storage** — Store inventory data locally using SQLite
+* ⚡ **Fast & Responsive UI** — Built with React and Vite
+* 🔄 **IPC Communication** — Secure communication between renderer and main processes
+* 🔐 **Secure Electron Architecture** — Context Isolation with Node.js integration disabled
+* 💾 **Persistent Application Data** — Inventory data survives application restarts and updates
+* 🖥️ **Desktop Experience** — Cross-platform desktop application powered by Electron
+
+---
 
 ## 🚀 Tech Stack
 
@@ -10,46 +26,34 @@ A modern **desktop inventory management application** built with **React, TypeSc
 | 🔷 **TypeScript**   | Type-safe application development      |
 | ⚡ **Vite**          | Frontend development and build tooling |
 | 🖥️ **Electron**    | Cross-platform desktop runtime         |
-| 🟢 **Node.js**      | Backend/Main process                   |
-| 🗄️ **SQLite3**     | Local database                         |
+| 🟢 **Node.js**      | Electron main-process runtime          |
+| 🗄️ **SQLite3**     | Local database and persistent storage  |
 | 🔐 **Electron IPC** | Secure communication between processes |
-
----
-
-## ✨ Features
-
-* 📦 Manage inventory products
-* 🗄️ Persistent local data storage with SQLite
-* ⚡ Fast and responsive React interface
-* 🔄 Real-time communication between renderer and main processes
-* 🔐 Secure Electron architecture with Context Isolation
-* 💾 Data persists across application updates
-* 🖥️ Desktop application experience powered by Electron
 
 ---
 
 ## 🏗️ Architecture
 
-The application follows Electron's multi-process architecture:
+The application follows Electron's **multi-process architecture**, separating the React renderer from Node.js and database operations.
 
 ```text
 ┌─────────────────────────────────────┐
 │           React Renderer            │
-│       User Interface & Logic        │
+│        UI & Application Logic       │
 └──────────────────┬──────────────────┘
                    │
                    │ window.api
                    ▼
 ┌─────────────────────────────────────┐
 │          Preload Process             │
-│     Secure Electron IPC Bridge      │
+│        Secure IPC API Bridge         │
 └──────────────────┬──────────────────┘
                    │
                    │ IPC
                    ▼
 ┌─────────────────────────────────────┐
-│           Electron Main             │
-│   Node.js • IPC • Database Logic    │
+│          Electron Main              │
+│     Node.js • IPC • DB Logic        │
 └──────────────────┬──────────────────┘
                    │
                    ▼
@@ -59,7 +63,7 @@ The application follows Electron's multi-process architecture:
 └─────────────────────────────────────┘
 ```
 
-This architecture keeps Node.js and database access isolated from the React renderer while exposing only the functionality required by the frontend.
+This architecture ensures that the React renderer does not directly access Node.js or SQLite. Instead, the frontend communicates through a controlled API exposed by the preload process.
 
 ---
 
@@ -89,26 +93,24 @@ inventory-management-system/
 └── package.json
 ```
 
-### Main Directories
+### `src/main/`
 
-#### `src/main/`
-
-Contains the **Node.js/Electron main process**.
+Contains the **Electron main process** and backend/database logic.
 
 * `db.ts` — SQLite connection and database/table initialization
 * `index.ts` — Electron application lifecycle and IPC handler setup
-* `products.ts` — Database queries and inventory operations
+* `products.ts` — Inventory queries and product-related database operations
 
-#### `src/preload/`
+### `src/preload/`
 
-Contains the secure bridge between the renderer and main processes.
+Provides the secure communication bridge between the renderer and main processes.
 
-* `index.ts` — Exposes approved IPC functions through `window.api`
+* `index.ts` — Exposes approved functionality through `window.api`
 * `index.d.ts` — TypeScript declarations for the exposed API
 
-#### `src/renderer/`
+### `src/renderer/`
 
-Contains the **React frontend application**, including components, pages, assets, and UI logic.
+Contains the **React frontend application**, including UI components, pages, assets, and application logic.
 
 ---
 
@@ -118,14 +120,15 @@ Contains the **React frontend application**, including components, pages, assets
 
 Make sure you have the following installed:
 
-* **Node.js v18 or higher**
+* **Node.js 18 or higher**
 * **npm**
 
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/waheedx02/Inventory-Management-System
-cd inventory-management-system
+git clone https://github.com/waheedx02/Inventory-Management-System.git
+
+cd Inventory-Management-System
 ```
 
 ### 2. Install Dependencies
@@ -142,13 +145,13 @@ Run the application in development mode:
 npm run dev
 ```
 
-The Electron application will launch with **Vite Hot Module Replacement (HMR)** for a faster development workflow.
+The Electron application will launch with **Vite Hot Module Replacement (HMR)**, providing a fast development workflow.
 
 ---
 
 ## 🛠️ Build for Production
 
-To compile the application and generate the production desktop package:
+Create a production build of the desktop application with:
 
 ```bash
 npm run build
@@ -159,9 +162,9 @@ The build process:
 1. Compiles the TypeScript code
 2. Builds the React frontend with Vite
 3. Packages the Electron application
-4. Generates the appropriate desktop installer/package
+4. Generates the configured desktop installer/package
 
-Depending on the configured Electron builder, this can produce packages such as:
+Depending on the configured Electron builder, the application can generate packages such as:
 
 ```text
 .exe
@@ -184,41 +187,46 @@ contextIsolation: true
 
 This prevents the renderer process from directly accessing Electron or Node.js internals.
 
-### Node Integration
+### Node.js Integration
 
-Node.js integration is **disabled** in the renderer process.
+Node.js integration is disabled in the renderer process.
 
-The React application therefore cannot directly access Node.js APIs.
+As a result, the React application cannot directly access Node.js APIs.
 
 ### Secure IPC Bridge
 
-Instead of exposing Node.js directly to React, the application uses a controlled API exposed through the preload script:
+The application uses a controlled API exposed through the preload script instead of exposing Node.js directly to the renderer.
 
 ```text
 React UI
-   ↓
+   │
+   ▼
 window.api
-   ↓
+   │
+   ▼
 Preload Script
-   ↓
+   │
+   ▼
 Electron IPC
-   ↓
+   │
+   ▼
 Main Process
-   ↓
+   │
+   ▼
 SQLite
 ```
 
-Only explicitly defined IPC channels are exposed to the renderer.
+Only explicitly defined functionality is exposed to the renderer through the IPC bridge.
 
 ### Local Data Storage
 
 The SQLite database is stored in Electron's user data directory:
 
-```text
+```javascript
 app.getPath('userData')
 ```
 
-This allows inventory data to persist locally across application restarts and application updates.
+This provides an application-specific location for persistent inventory data and allows the database to remain available across application restarts and updates.
 
 ---
 
@@ -226,19 +234,27 @@ This allows inventory data to persist locally across application restarts and ap
 
 This project demonstrates practical experience with:
 
-* ⚛️ React application development
-* 🔷 TypeScript
-* ⚡ Vite
-* 🖥️ Electron desktop application development
-* 🟢 Node.js backend processes
-* 🗄️ SQLite database integration
-* 🔄 Inter-Process Communication (IPC)
-* 🔐 Electron security practices
-* 🏗️ Multi-process application architecture
-* 💾 Persistent local data storage
+* ⚛️ **React** application development
+* 🔷 **TypeScript** and type-safe development
+* ⚡ **Vite** development tooling
+* 🖥️ **Electron** desktop application development
+* 🟢 **Node.js** main-process architecture
+* 🗄️ **SQLite** database integration
+* 🔄 **Inter-Process Communication (IPC)**
+* 🔐 **Electron security practices**
+* 🏗️ **Multi-process application architecture**
+* 💾 **Persistent local data storage**
+
+---
+
+## 🎯 Purpose
+
+This project was built to explore how modern web technologies can be combined with Electron to create a **fully functional desktop application** with a local database and secure process architecture.
+
+It demonstrates not only frontend development, but also experience with **desktop application architecture, database integration, IPC communication, and application security**.
 
 ---
 
 ## 📄 License
 
-This project is available for educational and portfolio purposes.
+This project is available for **educational and portfolio purposes**.
