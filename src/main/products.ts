@@ -55,3 +55,18 @@ export function processOrder(cart: { id: number; cartQuantity: number }[]): bool
     return false
   }
 }
+
+export function updateProduct(product: Product): boolean {
+  const stmt = db.prepare(`
+    UPDATE products 
+    SET name = @name,
+        sku = @sku,
+        category_id = @category_id,
+        price = @price,
+        quantity = @quantity,
+        min_stock_level = @min_stock_level
+    WHERE id = @id
+  `)
+  const info = stmt.run(product)
+  return info.changes > 0
+}
