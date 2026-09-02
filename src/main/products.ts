@@ -36,3 +36,22 @@ export function deleteProduct(id: number): boolean {
   const info = stmt.run(id)
   return info.changes > 0
 }
+
+export function processOrder(cart: { id: number; cartQuantity: number }[]): boolean {
+  const updateStock = db.prepare('UPDATE products SET quantity = quantity - ? WHERE id = ?')
+  
+  // Wrap in a transaction to ensure all or nothing updates
+  const transaction = db.transaction((items) => {
+    for (const item of items) {
+      updateStock.run(item.cartQuantity, item.id)
+    }
+  })
+
+  try {
+    transaction(cart)
+    return true
+  } catch (error) {
+    console.error('Order processing failed:', error)
+    return false
+  }
+}

@@ -53,6 +53,27 @@ export function PosPage(): JSX.Element {
 
   const totalAmount = cart.reduce((sum, item) => sum + item.price * item.cartQuantity, 0)
 
+  const handleCheckout = async (shouldPrint: boolean) => {
+    if (cart.length === 0) return
+
+    try {
+      // 1. Deduct stock in SQLite
+      await window.api.orders.process(cart)
+
+      // 2. Trigger print dialog if requested
+      if (shouldPrint) {
+        window.print()
+      }
+
+      // 3. Reset POS state
+      setCart([])
+      loadProducts() // Refresh the grid to show new stock levels
+    } catch (error) {
+      console.error('Checkout failed:', error)
+      alert('Failed to process order. Please try again.')
+    }
+  }
+
   return (
     <>
       <div className="grid grid-cols-12 gap-6 h-full">
@@ -128,13 +149,24 @@ export function PosPage(): JSX.Element {
               <span>Total Amount:</span>
               <span className="text-indigo-600">${totalAmount.toFixed(2)}</span>
             </div>
-            <button
-              onClick={() => window.print()}
-              disabled={cart.length === 0}
-              className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-semibold rounded-xl shadow-md transition-colors"
-            >
-              🖨️ Complete & Print Receipt
-            </button>
+
+            <div className="flex gap-3">
+              <button
+                onClick={() => handleCheckout(false)}
+                disabled={cart.length === 0}
+                className="flex-1 py-3 bg-slate-800 hover:bg-slate-900 disabled:opacity-50 text-white font-semibold rounded-xl shadow-md transition-colors cursor-pointer"
+              >
+                ✅ Complete Only
+              </button>
+
+              <button
+                onClick={() => handleCheckout(true)}
+                disabled={cart.length === 0}
+                className="flex-1 py-3 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-semibold rounded-xl shadow-md transition-colors cursor-pointer"
+              >
+                🖨️ Complete & Print
+              </button>
+            </div>
           </div>
         </div>
       </div>
