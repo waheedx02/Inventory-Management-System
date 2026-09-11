@@ -15,12 +15,17 @@ interface Category {
   name: string
 }
 
+type EditableField = 'price' | 'quantity'
+
 export function ProductsList(): JSX.Element {
   const [products, setProducts] = useState<Product[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [selectedCategory, setSelectedCategory] = useState<string>('')
   const [editingProduct, setEditingProduct] = useState<Product | null>(null)
-  
+
+  // Tracks which cell (product id + field) is currently in "click to edit" mode
+  const [editingCell, setEditingCell] = useState<{ id: number; field: EditableField } | null>(null)
+
   const [newProduct, setNewProduct] = useState({
     name: '',
     sku: '',
@@ -56,15 +61,13 @@ export function ProductsList(): JSX.Element {
     if (!editingProduct) return
 
     try {
-      // Explicitly construct the payload to match the SQLite @parameters exactly
       const payload = {
         id: editingProduct.id,
         name: editingProduct.name,
         sku: editingProduct.sku || '',
         category_id: editingProduct.category_id || null,
         price: Number(editingProduct.price),
-        quantity: Number(editingProduct.quantity),
-        // min_stock_level: editingProduct.min_stock_level || 5 // Ensure this is never undefined
+        quantity: Number(editingProduct.quantity)
       }
 
       await window.api.products.update(payload)
@@ -90,7 +93,6 @@ export function ProductsList(): JSX.Element {
       min_stock_level: 5
     })
 
-    // Reset both product fields and selected category dropdown
     setNewProduct({ name: '', sku: '', price: '', quantity: '' })
     setSelectedCategory('')
     loadProducts()
@@ -101,12 +103,40 @@ export function ProductsList(): JSX.Element {
     loadProducts()
   }
 
+  // Commits an inline price/quantity edit. Optimistic: updates the UI instantly,
+  // then persists in the background — reverts + alerts only if the save fails.
+  const commitInlineEdit = async (product: Product, field: EditableField, rawValue: string) => {
+    setEditingCell(null)
+
+    const parsed = field === 'price' ? parseFloat(rawValue) : parseInt(rawValue, 10)
+    if (Number.isNaN(parsed) || parsed < 0) return
+    if (parsed === product[field]) return
+
+    const previousValue = product[field]
+
+    setProducts((prev) => prev.map((p) => (p.id === product.id ? { ...p, [field]: parsed } : p)))
+
+    try {
+      await window.api.products.update({
+        id: product.id,
+        name: product.name,
+        sku: product.sku || '',
+        category_id: product.category_id,
+        price: field === 'price' ? parsed : product.price,
+        quantity: field === 'quantity' ? parsed : product.quantity
+      })
+    } catch (err) {
+      console.error(`Failed to update ${field}:`, err)
+      setProducts((prev) => prev.map((p) => (p.id === product.id ? { ...p, [field]: previousValue } : p)))
+      alert(`Failed to save the new ${field}. Please try again.`)
+    }
+  }
+
   return (
     <div className="space-y-6">
       {/* Form Section */}
       <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs">
         <h3 className="text-lg font-bold mb-4 text-slate-800">Add New Product</h3>
-        {/* Adjusted grid to grid-cols-6 to properly align all 6 items in one row */}
         <form onSubmit={handleSubmit} className="grid grid-cols-6 gap-3">
           <input
             type="text"
@@ -160,28 +190,120 @@ export function ProductsList(): JSX.Element {
         </form>
       </div>
 
-      {/* Table Section */}
+      {/* Products column */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
-            <tr>
-              <th className="p-4">Name</th>
-              <th className="p-4">Category</th>
-              <th className="p-4">SKU</th>
-              <th className="p-4">Price</th>
-              <th className="p-4">Stock</th>
-              <th className="p-4 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {products.map((p) => (
-              <tr key={p.id} className="border-b border-slate-100 hover:bg-slate-50">
-                <td className="p-4 font-semibold text-slate-800">{p.name}</td>
-                <td className="p-4 text-slate-600">{p.category_name || 'Uncategorized'}</td>
-                <td className="p-4 font-mono text-xs text-slate-500">{p.sku || '-'}</td>
-                <td className="p-4 font-medium">${(p.price ?? 0).toFixed(2)}</td>
-                <td className="p-4">{p.quantity}</td>
-                <td className="p-4 text-right space-x-2">
+        <div className="grid grid-cols-[2.5fr_1fr_1fr_1fr_auto] gap-4 px-5 py-2.5 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wide">
+          <span>Product</span>
+          <span>Category</span>
+          <span>Price</span>
+          <span>Stock</span>
+          <span className="text-right">Actions</span>
+        </div>
+
+        <div className="divide-y divide-slate-100">
+          {products.length === 0 ? (
+            <div className="px-5 py-10 text-center text-sm text-slate-400">
+              No products yet — add one above to get started.
+            </div>
+          ) : (
+            products.map((p) => (
+              <div
+                key={p.id}
+                className="grid grid-cols-[2.5fr_1fr_1fr_1fr_auto] gap-4 items-center px-5 py-3.5 hover:bg-slate-50 transition-colors"
+              >
+                {/* Product */}
+                <div className="min-w-0">
+                  <p className="font-semibold text-slate-800 truncate">{p.name}</p>
+                  <p className="text-xs font-mono text-slate-400 mt-0.5">{p.sku || 'No SKU'}</p>
+                </div>
+
+                {/* Category */}
+                <div>
+                  <span className="inline-block px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 text-xs font-medium">
+                    {p.category_name || 'Uncategorized'}
+                  </span>
+                </div>
+
+                {/* Price — click to edit */}
+                <div>
+                  {editingCell?.id === p.id && editingCell.field === 'price' ? (
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      autoFocus
+                      defaultValue={p.price}
+                      onBlur={(e: React.FocusEvent<HTMLInputElement>) => commitInlineEdit(p, 'price', e.target.value)}
+                      onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
+                        if (e.key === 'Enter') e.currentTarget.blur()
+                        if (e.key === 'Escape') setEditingCell(null)
+                      }}
+                      className="w-24 px-2 py-1 border border-indigo-400 rounded-md text-sm font-semibold outline-none ring-2 ring-indigo-100"
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setEditingCell({ id: p.id, field: 'price' })}
+                      title="Click to change price"
+                      className="group inline-flex items-center gap-1.5 font-semibold text-slate-800 px-2 py-1 -mx-2 rounded-md hover:bg-indigo-50 hover:text-indigo-700 cursor-pointer"
+                    >
+                      ${(p.price ?? 0).toFixed(2)}
+                      <svg
+                        className="w-3 h-3 opacity-0 group-hover:opacity-60"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      >
+                        <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </button>
+                  )}
+                </div>
+
+                {/* Stock — click to edit */}
+                <div>
+                  {editingCell?.id === p.id && editingCell.field === 'quantity' ? (
+                    <input
+                      type="number"
+                      step="1"
+                      min="0"
+                      autoFocus
+                      defaultValue={p.quantity}
+                      onBlur={(e: React.FocusEvent<HTMLInputElement>) => commitInlineEdit(p, 'quantity', e.target.value)}
+                      onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
+                        if (e.key === 'Enter') e.currentTarget.blur()
+                        if (e.key === 'Escape') setEditingCell(null)
+                      }}
+                      className="w-20 px-2 py-1 border border-indigo-400 rounded-md text-sm font-semibold outline-none ring-2 ring-indigo-100"
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setEditingCell({ id: p.id, field: 'quantity' })}
+                      title="Click to change stock"
+                      className={`group inline-flex items-center gap-1.5 font-semibold px-2 py-1 -mx-2 rounded-md hover:bg-indigo-50 hover:text-indigo-700 cursor-pointer ${
+                        p.quantity === 0 ? 'text-red-600' : p.quantity <= 5 ? 'text-amber-600' : 'text-slate-800'
+                      }`}
+                    >
+                      {p.quantity}
+                      <svg
+                        className="w-3 h-3 opacity-0 group-hover:opacity-60"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      >
+                        <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </button>
+                  )}
+                </div>
+
+                {/* Actions */}
+                <div className="flex items-center justify-end gap-2">
                   <button
                     onClick={() => setEditingProduct(p)}
                     className="text-indigo-600 hover:text-indigo-800 font-medium text-xs bg-indigo-50 hover:bg-indigo-100 px-3 py-1 rounded-md cursor-pointer"
@@ -194,14 +316,14 @@ export function ProductsList(): JSX.Element {
                   >
                     Delete
                   </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
       </div>
 
-      {/* Edit Product Modal */}
+      {/* Edit Product Modal — still used for name / category / SKU changes */}
       {editingProduct && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50">
           <div className="bg-white p-6 rounded-2xl shadow-xl w-full max-w-lg border border-slate-100">
@@ -259,9 +381,7 @@ export function ProductsList(): JSX.Element {
                     type="number"
                     step="0.01"
                     value={editingProduct.price}
-                    onChange={(e) =>
-                      setEditingProduct({ ...editingProduct, price: parseFloat(e.target.value) || 0 })
-                    }
+                    onChange={(e) => setEditingProduct({ ...editingProduct, price: parseFloat(e.target.value) || 0 })}
                     required
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
                   />
