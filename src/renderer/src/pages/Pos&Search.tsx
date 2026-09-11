@@ -12,10 +12,15 @@ interface CartItem extends Product {
   cartQuantity: number
 }
 
+type EditableCartField = 'price' | 'quantity'
+
 export function PosPage(): JSX.Element {
   const [products, setProducts] = useState<Product[]>([])
   const [searchQuery, setSearchQuery] = useState('')
   const [cart, setCart] = useState<CartItem[]>([])
+
+  // Tracks which cart line + field ("price" or "quantity") is currently open for editing
+  const [editingCartCell, setEditingCartCell] = useState<{ id: number; field: EditableCartField } | null>(null)
 
   const loadProducts = async () => {
     try {
@@ -43,12 +48,50 @@ export function PosPage(): JSX.Element {
     setCart((prevCart) => {
       const existing = prevCart.find((item) => item.id === product.id)
       if (existing) {
+        if (existing.cartQuantity >= existing.quantity) return prevCart
         return prevCart.map((item) =>
           item.id === product.id ? { ...item, cartQuantity: item.cartQuantity + 1 } : item
         )
       }
       return [...prevCart, { ...product, cartQuantity: 1 }]
     })
+  }
+
+  const removeFromCart = (id: number) => {
+    setCart((prevCart) => prevCart.filter((item) => item.id !== id))
+  }
+
+  // Stepper: nudges cartQuantity by +/-1, clamped to [0, stock]. Hitting 0 removes the line.
+  const updateCartQuantity = (id: number, delta: number) => {
+    setCart((prevCart) =>
+      prevCart
+        .map((item) => {
+          if (item.id !== id) return item
+          const nextQty = Math.min(item.quantity, Math.max(0, item.cartQuantity + delta))
+          return { ...item, cartQuantity: nextQty }
+        })
+        .filter((item) => item.cartQuantity > 0)
+    )
+  }
+
+  // Typed-in exact quantity (e.g. a bargained bulk amount), clamped to available stock.
+  const commitCartQuantity = (item: CartItem, rawValue: string) => {
+    setEditingCartCell(null)
+    const parsed = parseInt(rawValue, 10)
+    if (Number.isNaN(parsed)) return
+    const clamped = Math.min(item.quantity, Math.max(0, parsed))
+    setCart((prevCart) => {
+      if (clamped === 0) return prevCart.filter((i) => i.id !== item.id)
+      return prevCart.map((i) => (i.id === item.id ? { ...i, cartQuantity: clamped } : i))
+    })
+  }
+
+  // Bargained price — overrides this line item only, never touches the master product record.
+  const commitCartPrice = (item: CartItem, rawValue: string) => {
+    setEditingCartCell(null)
+    const parsed = parseFloat(rawValue)
+    if (Number.isNaN(parsed) || parsed < 0) return
+    setCart((prevCart) => prevCart.map((i) => (i.id === item.id ? { ...i, price: parsed } : i)))
   }
 
   const totalAmount = cart.reduce((sum, item) => sum + item.price * item.cartQuantity, 0)
@@ -126,17 +169,101 @@ export function PosPage(): JSX.Element {
             {cart.length === 0 ? (
               <div className="text-center py-10 text-slate-400 text-sm">Cart is empty</div>
             ) : (
-              <div className="space-y-3 overflow-y-auto max-h-[400px]">
+              <div className="space-y-4 overflow-y-auto max-h-[400px] pr-1">
                 {cart.map((item) => (
-                  <div key={item.id} className="flex justify-between items-center text-sm border-b border-slate-50 pb-2">
-                    <div>
-                      <div className="font-semibold text-slate-700">{item.name}</div>
-                      <div className="text-xs text-slate-400">
-                        ${item.price.toFixed(2)} x {item.cartQuantity}
+                  <div key={item.id} className="border-b border-slate-50 pb-3">
+                    {/* Name + remove */}
+                    <div className="flex justify-between items-start gap-2">
+                      <div className="min-w-0">
+                        <div className="font-semibold text-slate-700 truncate">{item.name}</div>
+                        <div className="text-xs text-slate-400">SKU: {item.sku || 'N/A'}</div>
                       </div>
+                      <button
+                        onClick={() => removeFromCart(item.id)}
+                        aria-label="Remove item"
+                        className="shrink-0 text-slate-300 hover:text-red-500 cursor-pointer"
+                      >
+                        <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                          <path d="M18 6L6 18M6 6l12 12" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </button>
                     </div>
-                    <div className="font-bold text-slate-800">
-                      ${(item.price * item.cartQuantity).toFixed(2)}
+
+                    {/* Quantity stepper + editable price */}
+                    <div className="flex items-center justify-between mt-2">
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          onClick={() => updateCartQuantity(item.id, -1)}
+                          aria-label="Decrease quantity"
+                          className="w-6 h-6 flex items-center justify-center rounded-md border border-slate-200 text-slate-500 hover:bg-slate-50 cursor-pointer"
+                        >
+                          −
+                        </button>
+
+                        {editingCartCell?.id === item.id && editingCartCell.field === 'quantity' ? (
+                          <input
+                            type="number"
+                            min={1}
+                            max={item.quantity}
+                            autoFocus
+                            defaultValue={item.cartQuantity}
+                            onBlur={(e: React.FocusEvent<HTMLInputElement>) => commitCartQuantity(item, e.target.value)}
+                            onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
+                              if (e.key === 'Enter') e.currentTarget.blur()
+                              if (e.key === 'Escape') setEditingCartCell(null)
+                            }}
+                            className="w-12 text-center text-sm border border-indigo-400 rounded-md outline-none ring-2 ring-indigo-100 py-0.5"
+                          />
+                        ) : (
+                          <button
+                            onClick={() => setEditingCartCell({ id: item.id, field: 'quantity' })}
+                            title="Click to type an exact quantity"
+                            className="w-8 text-center text-sm font-semibold text-slate-700 hover:text-indigo-600 cursor-pointer"
+                          >
+                            {item.cartQuantity}
+                          </button>
+                        )}
+
+                        <button
+                          onClick={() => updateCartQuantity(item.id, 1)}
+                          disabled={item.cartQuantity >= item.quantity}
+                          aria-label="Increase quantity"
+                          className="w-6 h-6 flex items-center justify-center rounded-md border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                        >
+                          +
+                        </button>
+                      </div>
+
+                      {editingCartCell?.id === item.id && editingCartCell.field === 'price' ? (
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          autoFocus
+                          defaultValue={item.price}
+                          onBlur={(e: React.FocusEvent<HTMLInputElement>) => commitCartPrice(item, e.target.value)}
+                          onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
+                            if (e.key === 'Enter') e.currentTarget.blur()
+                            if (e.key === 'Escape') setEditingCartCell(null)
+                          }}
+                          className="w-20 text-right text-sm border border-indigo-400 rounded-md outline-none ring-2 ring-indigo-100 py-0.5 px-1.5"
+                        />
+                      ) : (
+                        <button
+                          onClick={() => setEditingCartCell({ id: item.id, field: 'price' })}
+                          title="Click to change this sale's price"
+                          className="text-xs text-slate-400 hover:text-indigo-600 cursor-pointer"
+                        >
+                          ${item.price.toFixed(2)} each
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Line total */}
+                    <div className="flex justify-end mt-1">
+                      <span className="font-bold text-slate-800 text-sm">
+                        ${(item.price * item.cartQuantity).toFixed(2)}
+                      </span>
                     </div>
                   </div>
                 ))}
