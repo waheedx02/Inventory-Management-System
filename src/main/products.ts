@@ -10,6 +10,7 @@ export interface Product {
   quantity: number
   min_stock_level: number
   created_at?: string
+  archived: number
 }
 
 export function getProducts(): Product[] {
@@ -17,6 +18,7 @@ export function getProducts(): Product[] {
     SELECT p.*, c.name as category_name 
     FROM products p 
     LEFT JOIN categories c ON p.category_id = c.id 
+    WHERE p.archived = 0
     ORDER BY p.id DESC
   `)
 
@@ -128,4 +130,40 @@ export function updateProduct(product: Product): boolean {
 
     throw error
   }
+}
+
+export function getArchivedProducts(): Product[] {
+  const stmt = db.prepare(`
+    SELECT p.*, c.name as category_name
+    FROM products p
+    LEFT JOIN categories c ON p.category_id = c.id
+    WHERE p.archived = 1
+    ORDER BY p.id DESC
+  `)
+
+  return stmt.all() as Product[]
+}
+
+export function archiveProduct(id: number): boolean {
+  const stmt = db.prepare(`
+    UPDATE products
+    SET archived = 1
+    WHERE id = ?
+  `)
+
+  const info = stmt.run(id)
+
+  return info.changes > 0
+}
+
+export function restoreProduct(id: number): boolean {
+  const stmt = db.prepare(`
+    UPDATE products
+    SET archived = 0
+    WHERE id = ?
+  `)
+
+  const info = stmt.run(id)
+
+  return info.changes > 0
 }

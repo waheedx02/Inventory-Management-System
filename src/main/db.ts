@@ -21,6 +21,7 @@ export function initDatabase(): void {
       price REAL NOT NULL DEFAULT 0.0,
       quantity INTEGER NOT NULL DEFAULT 0,
       min_stock_level INTEGER DEFAULT 5,
+      archived INTEGER NOT NULL DEFAULT 0,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (category_id) REFERENCES categories (id)
     );
@@ -55,6 +56,21 @@ export function initDatabase(): void {
 
     CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items (order_id);
   `)
+  
+  const productColumns = db
+    .prepare(`PRAGMA table_info(products)`)
+    .all() as { name: string }[]
+
+  const hasArchivedColumn = productColumns.some(
+    (column) => column.name === 'archived'
+  )
+
+  if (!hasArchivedColumn) {
+    db.exec(`
+      ALTER TABLE products
+      ADD COLUMN archived INTEGER NOT NULL DEFAULT 0
+    `)
+  }
 }
 
 export default db

@@ -19,10 +19,13 @@ export interface OrderItemInput {
 
 const api = {
   products: {
-    getAll: () => ipcRenderer.invoke('products:get'),
-    add: (product: ProductInput) => ipcRenderer.invoke('products:add', product),
-    delete: (id: number) => ipcRenderer.invoke('products:delete', id),
-    update: (product: any) => ipcRenderer.invoke('products:update', product)
+    getAll: () => ipcRenderer.invoke('products:getAll'),
+    getArchived: () => ipcRenderer.invoke('products:getArchived'),
+    add: (product) => ipcRenderer.invoke('products:add', product),
+    update: (product) => ipcRenderer.invoke('products:update', product),
+    delete: (id) => ipcRenderer.invoke('products:delete', id),
+    archive: (id) => ipcRenderer.invoke('products:archive', id),
+    restore: (id) => ipcRenderer.invoke('products:restore', id)
   },
   categories: {
     getAll: () => ipcRenderer.invoke('categories:get'),

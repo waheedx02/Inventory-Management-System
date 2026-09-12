@@ -1,7 +1,8 @@
-import { ElectronAPI } from '@electron-toolkit/preload'
 import { CustomAPI } from './index'
 
 declare global {
+  interface ElectronAPI {}
+
   interface Window {
     electron: ElectronAPI
     api: CustomAPI

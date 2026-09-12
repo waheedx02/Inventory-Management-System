@@ -22,7 +22,9 @@ export function ProductsList(): JSX.Element {
   const [categories, setCategories] = useState<Category[]>([])
   const [selectedCategory, setSelectedCategory] = useState<string>('')
   const [editingProduct, setEditingProduct] = useState<Product | null>(null)
-  const [deletingProduct, setDeletingProduct] = useState<Product | null>(null)
+  const [archivingProduct, setArchivingProduct] = useState<Product | null>(null)
+  const [activeTab, setActiveTab] = useState<'active' | 'archived'>('active')
+  const [archivedProducts, setArchivedProducts] = useState<Product[]>([])
 
   // Tracks which cell (product id + field) is currently in "click to edit" mode
   const [editingCell, setEditingCell] = useState<{ id: number; field: EditableField } | null>(null)
@@ -43,6 +45,15 @@ export function ProductsList(): JSX.Element {
     }
   }
 
+  const loadArchivedProducts = async () => {
+    try {
+      const data = await window.api.products.getArchived()
+      setArchivedProducts(data)
+    } catch (err) {
+      console.error('Failed to load archived products:', err)
+    }
+  }
+
   const loadCategories = async () => {
     try {
       const data = await window.api.categories.getAll()
@@ -54,6 +65,7 @@ export function ProductsList(): JSX.Element {
 
   useEffect(() => {
     loadProducts()
+    loadArchivedProducts()
     loadCategories()
   }, [])
 
@@ -99,27 +111,31 @@ export function ProductsList(): JSX.Element {
     loadProducts()
   }
 
-  const handleDelete = async (id: number) => {
+  const handleArchive = async (id: number) => {
     try {
-      await window.api.products.delete(id)
-      await loadProducts()
+      await window.api.products.archive(id)
+      await Promise.all([loadProducts(), loadArchivedProducts()])
     } catch (error) {
-      console.error('Failed to delete product:', error)
-
-      const message =
-        error instanceof Error
-          ? error.message
-          : 'Failed to delete product. Please try again.'
-
-      alert(message)
+      console.error('Failed to archive product:', error)
+      alert('Failed to archive product. Please try again.')
     }
   }
 
-  const confirmDelete = async () => {
-    if (!deletingProduct) return
+  const confirmArchive = async () => {
+    if (!archivingProduct) return
 
-    await handleDelete(deletingProduct.id)
-    setDeletingProduct(null)
+    await handleArchive(archivingProduct.id)
+    setArchivingProduct(null)
+  }
+
+  const handleRestore = async (id: number) => {
+    try {
+      await window.api.products.restore(id)
+      await Promise.all([loadProducts(), loadArchivedProducts()])
+    } catch (error) {
+      console.error('Failed to restore product:', error)
+      alert('Failed to restore product. Please try again.')
+    }
   }
 
   // Commits an inline price/quantity edit. Optimistic: updates the UI instantly,
@@ -209,8 +225,39 @@ export function ProductsList(): JSX.Element {
         </form>
       </div>
 
-      {/* Products column */}
+      {/* Products / Archived tabs */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-3 border-b border-slate-200">
+          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg">
+            <button
+              type="button"
+              onClick={() => setActiveTab('active')}
+              className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors cursor-pointer ${
+                activeTab === 'active'
+                  ? 'bg-white text-slate-800 shadow-sm'
+                  : 'text-slate-500 hover:text-slate-700'
+              }`}
+            >
+              Products
+              <span className="ml-1.5 text-xs text-slate-400">{products.length}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('archived')}
+              className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors cursor-pointer ${
+                activeTab === 'archived'
+                  ? 'bg-white text-slate-800 shadow-sm'
+                  : 'text-slate-500 hover:text-slate-700'
+              }`}
+            >
+              Archived
+              <span className="ml-1.5 text-xs text-slate-400">{archivedProducts.length}</span>
+            </button>
+          </div>
+        </div>
+
+        {activeTab === 'active' ? (
+          <>
         <div className="grid grid-cols-[2.5fr_1fr_1fr_1fr_auto] gap-4 px-5 py-2.5 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wide">
           <span>Product</span>
           <span>Category</span>
@@ -330,73 +377,104 @@ export function ProductsList(): JSX.Element {
                     Edit
                   </button>
                   <button
-                    onClick={() => setDeletingProduct(p)}
-                    className="text-red-500 hover:text-red-700 font-medium text-xs bg-red-50 hover:bg-red-100 px-3 py-1 rounded-md cursor-pointer"
+                    onClick={() => setArchivingProduct(p)}
+                    className="text-amber-600 hover:text-amber-700 font-medium text-xs bg-amber-50 hover:bg-amber-100 px-3 py-1 rounded-md cursor-pointer"
                   >
-                    Delete
+                    Archive
                   </button>
                 </div>
               </div>
             ))
           )}
         </div>
+      </>
+        ) : (
+          <>
+            <div className="px-5 py-4 bg-amber-50 border-b border-amber-100">
+              <p className="text-sm text-amber-800">
+                Archived products are hidden from POS and normal inventory views. Their order history is preserved.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-[2.5fr_1fr_1fr_1fr_auto] gap-4 px-5 py-2.5 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wide">
+              <span>Product</span>
+              <span>Category</span>
+              <span>Price</span>
+              <span>Stock</span>
+              <span className="text-right">Actions</span>
+            </div>
+
+            <div className="divide-y divide-slate-100">
+              {archivedProducts.length === 0 ? (
+                <div className="px-5 py-10 text-center text-sm text-slate-400">
+                  No archived products.
+                </div>
+              ) : (
+                archivedProducts.map((p) => (
+                  <div
+                    key={p.id}
+                    className="grid grid-cols-[2.5fr_1fr_1fr_1fr_auto] gap-4 items-center px-5 py-3.5 bg-slate-50/40"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-semibold text-slate-700 truncate">{p.name}</p>
+                      <p className="text-xs font-mono text-slate-400 mt-0.5">{p.sku || 'No SKU'}</p>
+                    </div>
+
+                    <div>
+                      <span className="inline-block px-2.5 py-1 rounded-md bg-slate-100 text-slate-500 text-xs font-medium">
+                        {p.category_name || 'Uncategorized'}
+                      </span>
+                    </div>
+
+                    <div className="font-semibold text-slate-600">${(p.price ?? 0).toFixed(2)}</div>
+                    <div className="font-semibold text-slate-600">{p.quantity}</div>
+
+                    <div className="flex items-center justify-end">
+                      <button
+                        type="button"
+                        onClick={() => handleRestore(p.id)}
+                        className="text-emerald-600 hover:text-emerald-700 font-medium text-xs bg-emerald-50 hover:bg-emerald-100 px-3 py-1 rounded-md cursor-pointer"
+                      >
+                        Restore
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </>
+        )}
       </div>
 
-      {/* Delete Confirmation Dialog */}
-      {deletingProduct && (
+      {/* Archive Confirmation Dialog */}
+      {archivingProduct && (
         <div
           className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 px-4"
           onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setDeletingProduct(null)
+            if (e.target === e.currentTarget) setArchivingProduct(null)
           }}
         >
           <div
             role="dialog"
             aria-modal="true"
-            aria-labelledby="delete-product-title"
+            aria-labelledby="archive-product-title"
             className="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 overflow-hidden"
           >
             <div className="p-6">
               <div className="flex items-start gap-4">
-                <div className="flex items-center justify-center w-11 h-11 rounded-full bg-red-50 border border-red-100 shrink-0">
-                  <svg
-                    className="w-5 h-5 text-red-600"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  >
-                    <path
-                      d="M12 9v4"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      d="M12 17h.01"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      d="M10.3 3.8 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.8a2 2 0 0 0-3.4 0Z"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
+                <div className="flex items-center justify-center w-11 h-11 rounded-full bg-amber-50 border border-amber-100 shrink-0">
+                  <svg className="w-5 h-5 text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M3 7h18" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M5 7l1 13h12l1-13" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M9 7V4h6v3" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </div>
-
                 <div className="min-w-0">
-                  <h3
-                    id="delete-product-title"
-                    className="text-lg font-bold text-slate-800"
-                  >
-                    Delete Product
+                  <h3 id="archive-product-title" className="text-lg font-bold text-slate-800">
+                    Archive Product
                   </h3>
                   <p className="text-sm text-slate-500 mt-1 leading-5">
-                    Are you sure you want to delete{' '}
-                    <span className="font-semibold text-slate-700">
-                      {deletingProduct.name}
-                    </span>
-                    ? This action cannot be undone.
+                    Archive <span className="font-semibold text-slate-700">{archivingProduct.name}</span>? It will be removed from active inventory and POS, but its order history will be preserved.
                   </p>
                 </div>
               </div>
@@ -405,17 +483,17 @@ export function ProductsList(): JSX.Element {
             <div className="flex justify-end gap-3 px-6 py-4 bg-slate-50 border-t border-slate-100">
               <button
                 type="button"
-                onClick={() => setDeletingProduct(null)}
+                onClick={() => setArchivingProduct(null)}
                 className="px-4 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-600 hover:bg-white transition-colors cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
-                onClick={confirmDelete}
-                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-medium rounded-lg text-sm transition-colors cursor-pointer"
+                onClick={confirmArchive}
+                className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white font-medium rounded-lg text-sm transition-colors cursor-pointer"
               >
-                Delete Product
+                Archive Product
               </button>
             </div>
           </div>

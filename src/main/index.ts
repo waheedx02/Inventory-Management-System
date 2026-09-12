@@ -2,8 +2,8 @@ import { app, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { initDatabase } from './db'
-import { getProducts, addProduct, deleteProduct, updateProduct } from './products'
-import { getCategories, addCategory, deleteCategory } from './categories'
+import { getProducts, getArchivedProducts, addProduct, deleteProduct, updateProduct, archiveProduct, restoreProduct } from './products'
+import { getCategories,  addCategory, deleteCategory } from './categories'
 import { processOrder, getOrders, getOrderById } from './orders'
 
 function createWindow(): void {
@@ -38,10 +38,13 @@ app.whenReady().then(() => {
     optimizer.watchWindowShortcuts(window)
   })
 
-  ipcMain.handle('products:get', () => getProducts())
+  ipcMain.handle('products:getAll', () => getProducts())
   ipcMain.handle('products:add', (_, product) => addProduct(product))
   ipcMain.handle('products:delete', (_, id) => deleteProduct(id))
   ipcMain.handle('products:update', (_, product) => updateProduct(product))
+  ipcMain.handle('products:getArchived', () => getArchivedProducts())
+  ipcMain.handle('products:archive', (_, id) => archiveProduct(id))
+  ipcMain.handle('products:restore', (_, id) => restoreProduct(id))
 
   ipcMain.handle('categories:get', () => getCategories())
   ipcMain.handle('categories:add', (_, name: string) => addCategory(name))
