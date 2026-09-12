@@ -1,4 +1,12 @@
 import { useState, useEffect } from 'react'
+import {
+  FiSearch,
+  FiX,
+  FiMinus,
+  FiPlus,
+  FiCheck,
+  FiPrinter
+} from 'react-icons/fi'
 
 interface Product {
   id: number
@@ -101,7 +109,7 @@ export function PosPage(): JSX.Element {
 
     try {
       // 1. Deduct stock in SQLite
-      await window.api.orders.process(cart)
+      await window.api.orders.process(cart, shouldPrint)
 
       // 2. Trigger print dialog if requested
       if (shouldPrint) {
@@ -110,7 +118,7 @@ export function PosPage(): JSX.Element {
 
       // 3. Reset POS state
       setCart([])
-      loadProducts() // Refresh the grid to show new stock levels
+      loadProducts() // Refresh to show new stock levels
     } catch (error) {
       console.error('Checkout failed:', error)
       alert('Failed to process order. Please try again.')
@@ -120,72 +128,97 @@ export function PosPage(): JSX.Element {
   return (
     <>
       <div className="grid grid-cols-12 gap-6 h-full">
-        {/* Product Search & Grid */}
-        <div className="col-span-8 flex flex-col gap-4">
-          <input
-            type="text"
-            placeholder="Search products by name or SKU..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl shadow-xs focus:ring-2 focus:ring-indigo-500 outline-hidden transition-all"
-            autoFocus
-          />
+        {/* Product Search & List */}
+        <div className="col-span-8 flex flex-col gap-4 min-h-0">
+          {/* Search bar */}
+          <div className="relative">
+            <FiSearch size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              placeholder="Search products by name or SKU..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm outline-none focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 transition-all"
+              autoFocus
+            />
+          </div>
 
-          <div className="flex-1 bg-white p-4 rounded-xl border border-slate-200 shadow-xs overflow-y-auto">
+          {/* Product list — vertical rows */}
+          <div className="flex-1 min-h-0 overflow-y-auto rounded-lg border border-slate-200 divide-y divide-slate-100 bg-white">
             {filteredProducts.length === 0 ? (
-              <div className="text-center py-12 text-slate-400 font-medium">
+              <div className="text-center py-16 text-slate-400 text-sm">
                 {searchQuery ? `No products match "${searchQuery}"` : 'No products found.'}
               </div>
             ) : (
-              <div className="grid grid-cols-3 gap-3">
-                {filteredProducts.map((p) => (
+              filteredProducts.map((p) => {
+                const outOfStock = p.quantity <= 0
+                const lowStock = !outOfStock && p.quantity <= 5
+                return (
                   <button
                     key={p.id}
                     onClick={() => addToCart(p)}
-                    disabled={p.quantity <= 0}
-                    className="p-4 border border-slate-200 rounded-xl text-left hover:border-indigo-500 hover:shadow-md transition-all bg-white disabled:opacity-50 flex flex-col justify-between"
+                    disabled={outOfStock}
+                    className="w-full flex items-center gap-4 px-4 py-3 text-left hover:bg-indigo-50/50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                   >
-                    <div>
-                      <div className="font-bold text-slate-800 line-clamp-1">{p.name}</div>
-                      <div className="text-xs text-slate-400 mt-1">SKU: {p.sku || 'N/A'}</div>
+                    {/* Colored product initial */}
+                    <div className="w-9 h-9 shrink-0 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center text-sm font-semibold">
+                      {p.name.charAt(0).toUpperCase()}
                     </div>
-                    <div className="flex justify-between items-center mt-3 pt-2 border-t border-slate-100">
-                      <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">
-                        Stock: {p.quantity}
-                      </span>
-                      <span className="font-bold text-indigo-600">${p.price.toFixed(2)}</span>
+
+                    {/* Name + SKU */}
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-medium text-slate-800 truncate">{p.name}</div>
+                      <div className="text-xs text-slate-400 mt-0.5">{p.sku || 'No SKU'}</div>
                     </div>
+
+                    {/* Stock badge — color reflects level */}
+                    <span
+                      className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+                        outOfStock
+                          ? 'bg-red-50 text-red-500'
+                          : lowStock
+                            ? 'bg-amber-50 text-amber-600'
+                            : 'bg-emerald-50 text-emerald-600'
+                      }`}
+                    >
+                      {outOfStock ? 'Out of stock' : `${p.quantity} in stock`}
+                    </span>
+
+                    {/* Price */}
+                    <span className="w-20 text-right text-sm font-semibold text-indigo-600">
+                      ${p.price.toFixed(2)}
+                    </span>
                   </button>
-                ))}
-              </div>
+                )
+              })
             )}
           </div>
         </div>
 
         {/* Order Cart */}
-        <div className="col-span-4 bg-white border border-slate-200 rounded-xl p-5 shadow-xs flex flex-col justify-between">
-          <div>
-            <h3 className="text-lg font-bold border-b border-slate-100 pb-3 mb-4">Current Order</h3>
+        <div className="col-span-4 rounded-lg border border-slate-200 p-5 flex flex-col justify-between min-h-0">
+          <div className="flex flex-col min-h-0 flex-1">
+            <h3 className="text-sm font-semibold text-slate-800 border-b border-slate-100 pb-3 mb-3">
+              Current Order
+            </h3>
             {cart.length === 0 ? (
               <div className="text-center py-10 text-slate-400 text-sm">Cart is empty</div>
             ) : (
-              <div className="space-y-4 overflow-y-auto max-h-[400px] pr-1">
+              <div className="space-y-3 overflow-y-auto min-h-0 pr-1">
                 {cart.map((item) => (
                   <div key={item.id} className="border-b border-slate-50 pb-3">
                     {/* Name + remove */}
                     <div className="flex justify-between items-start gap-2">
                       <div className="min-w-0">
-                        <div className="font-semibold text-slate-700 truncate">{item.name}</div>
-                        <div className="text-xs text-slate-400">SKU: {item.sku || 'N/A'}</div>
+                        <div className="text-sm font-medium text-slate-700 truncate">{item.name}</div>
+                        <div className="text-xs text-slate-400">{item.sku || 'No SKU'}</div>
                       </div>
                       <button
                         onClick={() => removeFromCart(item.id)}
                         aria-label="Remove item"
-                        className="shrink-0 text-slate-300 hover:text-red-500 cursor-pointer"
+                        className="shrink-0 text-slate-300 hover:text-red-500 transition-colors cursor-pointer"
                       >
-                        <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                          <path d="M18 6L6 18M6 6l12 12" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
+                        <FiX size={14} />
                       </button>
                     </div>
 
@@ -195,9 +228,9 @@ export function PosPage(): JSX.Element {
                         <button
                           onClick={() => updateCartQuantity(item.id, -1)}
                           aria-label="Decrease quantity"
-                          className="w-6 h-6 flex items-center justify-center rounded-md border border-slate-200 text-slate-500 hover:bg-slate-50 cursor-pointer"
+                          className="w-6 h-6 flex items-center justify-center rounded-md border border-slate-200 text-slate-500 hover:bg-slate-100 cursor-pointer"
                         >
-                          −
+                          <FiMinus size={11} />
                         </button>
 
                         {editingCartCell?.id === item.id && editingCartCell.field === 'quantity' ? (
@@ -228,9 +261,9 @@ export function PosPage(): JSX.Element {
                           onClick={() => updateCartQuantity(item.id, 1)}
                           disabled={item.cartQuantity >= item.quantity}
                           aria-label="Increase quantity"
-                          className="w-6 h-6 flex items-center justify-center rounded-md border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                          className="w-6 h-6 flex items-center justify-center rounded-md border border-slate-200 text-slate-500 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                         >
-                          +
+                          <FiPlus size={11} />
                         </button>
                       </div>
 
@@ -261,7 +294,7 @@ export function PosPage(): JSX.Element {
 
                     {/* Line total */}
                     <div className="flex justify-end mt-1">
-                      <span className="font-bold text-slate-800 text-sm">
+                      <span className="font-semibold text-slate-800 text-sm">
                         ${(item.price * item.cartQuantity).toFixed(2)}
                       </span>
                     </div>
@@ -271,27 +304,29 @@ export function PosPage(): JSX.Element {
             )}
           </div>
 
-          <div className="border-t border-slate-100 pt-4 space-y-4">
-            <div className="flex justify-between items-center text-lg font-bold">
-              <span>Total Amount:</span>
-              <span className="text-indigo-600">${totalAmount.toFixed(2)}</span>
+          <div className="border-t border-slate-100 pt-4 space-y-4 mt-3">
+            <div className="flex justify-between items-center">
+              <span className="text-sm text-slate-500">Total</span>
+              <span className="text-xl font-bold text-indigo-600">${totalAmount.toFixed(2)}</span>
             </div>
 
             <div className="flex gap-3">
               <button
                 onClick={() => handleCheckout(false)}
                 disabled={cart.length === 0}
-                className="flex-1 py-3 bg-slate-800 hover:bg-slate-900 disabled:opacity-50 text-white font-semibold rounded-xl shadow-md transition-colors cursor-pointer"
+                className="flex-1 py-2.5 flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-900 disabled:opacity-40 text-white text-sm font-medium rounded-lg transition-colors cursor-pointer"
               >
-                ✅ Complete Only
+                <FiCheck size={15} />
+                Complete Only
               </button>
 
               <button
                 onClick={() => handleCheckout(true)}
                 disabled={cart.length === 0}
-                className="flex-1 py-3 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-semibold rounded-xl shadow-md transition-colors cursor-pointer"
+                className="flex-1 py-2.5 flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white text-sm font-medium rounded-lg transition-colors cursor-pointer"
               >
-                🖨️ Complete & Print
+                <FiPrinter size={15} />
+                Complete &amp; Print
               </button>
             </div>
           </div>

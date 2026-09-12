@@ -1,4 +1,10 @@
 import { ReactNode } from 'react'
+import {
+  FiShoppingCart,
+  FiPackage,
+  FiTag,
+  FiFileText,
+} from 'react-icons/fi'
 
 interface LayoutProps {
   children: ReactNode
@@ -6,76 +12,71 @@ interface LayoutProps {
   setActiveTab: (tab: string) => void
 }
 
+const NAV_ITEMS = [
+  { id: 'pos', label: 'POS & Search', icon: FiShoppingCart, color: 'text-indigo-500', activeBg: 'bg-indigo-50', activeText: 'text-indigo-700' },
+  { id: 'products', label: 'Products', icon: FiPackage, color: 'text-emerald-500', activeBg: 'bg-emerald-50', activeText: 'text-emerald-700' },
+  { id: 'categories', label: 'Categories', icon: FiTag, color: 'text-amber-500', activeBg: 'bg-amber-50', activeText: 'text-amber-700' },
+  { id: 'orders', label: 'Order History', icon: FiFileText, color: 'text-sky-500', activeBg: 'bg-sky-50', activeText: 'text-sky-700' }
+]
+
 export function Layout({ children, activeTab, setActiveTab }: LayoutProps): JSX.Element {
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-slate-100 text-slate-800">
-      {/* 1. LEFT SIDEBAR */}
-      <aside className="w-64 bg-slate-900 text-white flex flex-col justify-between p-4 shadow-lg shrink-0">
-        <div>
-          <div className="flex items-center gap-3 px-2 py-4 border-b border-slate-800 mb-6">
-            <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-lg">
-              IMS
-            </div>
-            <h1 className="font-bold text-lg tracking-wide">Inventory App</h1>
+    <div className="flex h-screen w-screen overflow-hidden bg-slate-50 text-slate-800">
+      {/* Sidebar */}
+      <aside className="w-60 flex flex-col border-r border-slate-200 bg-white px-3 py-6 shrink-0">
+        <div className="px-3 mb-8 flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white text-xs font-bold shadow-sm shadow-indigo-200">
+            IM
           </div>
-
-          <nav className="space-y-1">
-            <button
-              onClick={() => setActiveTab('pos')}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors ${
-                activeTab === 'pos'
-                  ? 'bg-indigo-600 text-white shadow-md'
-                  : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
-              }`}
-            >
-              🛒 POS & Search
-            </button>
-
-            <button
-              onClick={() => setActiveTab('products')}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors ${
-                activeTab === 'products'
-                  ? 'bg-indigo-600 text-white shadow-md'
-                  : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
-              }`}
-            >
-              📦 Products List
-            </button>
-
-            <button
-              onClick={() => setActiveTab('categories')}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors ${
-                activeTab === 'categories'
-                  ? 'bg-indigo-600 text-white shadow-md'
-                  : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
-              }`}
-            >
-              🏷️ Categories
-            </button>
-          </nav>
+          <div>
+            <h1 className="text-sm font-semibold tracking-wide text-slate-900">Inventory App</h1>
+            <p className="text-xs text-slate-400">Manage your stock</p>
+          </div>
         </div>
 
-        <div className="p-3 bg-slate-800/50 rounded-xl text-xs text-slate-400 text-center">
-          System Status: <span className="text-emerald-400 font-semibold">Online</span>
+        <nav className="space-y-1">
+          {NAV_ITEMS.map(({ id, label, icon: Icon, color, activeBg, activeText }) => {
+            const isActive = activeTab === id
+            return (
+              <button
+                key={id}
+                onClick={() => setActiveTab(id)}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors ${
+                  isActive
+                    ? `${activeBg} ${activeText} font-medium`
+                    : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+                }`}
+              >
+                <Icon size={16} className={isActive ? color : 'text-slate-400 group-hover:text-slate-600'} />
+                {label}
+              </button>
+            )
+          })}
+        </nav>
+
+        <div className="mt-auto px-3 flex items-center gap-2 text-xs text-slate-400">
+          <span className="relative flex h-2 w-2">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+          </span>
+          Online
         </div>
       </aside>
 
-      {/* 2. MAIN VIEW AREA */}
+      {/* Main area */}
       <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        {/* Header Bar */}
-        <header className="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between shadow-xs shrink-0">
-          <h2 className="text-xl font-bold text-slate-800 capitalize">{activeTab} View</h2>
-          <div className="text-sm text-slate-500 font-medium">
+        <header className="h-14 bg-white border-b border-slate-200 px-6 flex items-center justify-between shrink-0">
+          <h2 className="text-sm font-medium text-slate-900 capitalize">{activeTab}</h2>
+          <span className="text-xs text-slate-400 bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-full">
             {new Date().toLocaleDateString(undefined, {
               weekday: 'short',
               month: 'short',
               day: 'numeric'
             })}
-          </div>
+          </span>
         </header>
 
-        {/* Content Body */}
-        <div className="flex-1 overflow-auto p-6">{children}</div>
+        <div className="flex-1 overflow-auto p-6 bg-slate-50">{children}</div>
       </main>
     </div>
   )

@@ -2,11 +2,11 @@ import { app, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { initDatabase } from './db'
-import { getProducts, addProduct, deleteProduct, processOrder, updateProduct } from './products'
-import { getCategories, addCategory, deleteCategory, } from './categories'
+import { getProducts, addProduct, deleteProduct, updateProduct } from './products'
+import { getCategories, addCategory, deleteCategory } from './categories'
+import { processOrder, getOrders, getOrderById } from './orders'
 
 function createWindow(): void {
-  // Initialize SQLite database
   initDatabase()
 
   const mainWindow = new BrowserWindow({
@@ -38,7 +38,6 @@ app.whenReady().then(() => {
     optimizer.watchWindowShortcuts(window)
   })
 
-  // Register IPC database channels
   ipcMain.handle('products:get', () => getProducts())
   ipcMain.handle('products:add', (_, product) => addProduct(product))
   ipcMain.handle('products:delete', (_, id) => deleteProduct(id))
@@ -47,8 +46,10 @@ app.whenReady().then(() => {
   ipcMain.handle('categories:get', () => getCategories())
   ipcMain.handle('categories:add', (_, name: string) => addCategory(name))
   ipcMain.handle('categories:delete', (_, id: number) => deleteCategory(id))
- 
-  ipcMain.handle('orders:process', (_, cart) => processOrder(cart))
+
+  ipcMain.handle('orders:process', (_, cart, printed) => processOrder(cart, printed))
+  ipcMain.handle('orders:get', () => getOrders())
+  ipcMain.handle('orders:getById', (_, id: number) => getOrderById(id))
 
   createWindow()
 })

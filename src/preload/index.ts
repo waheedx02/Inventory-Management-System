@@ -9,12 +9,20 @@ export interface ProductInput {
   min_stock_level: number
 }
 
+export interface OrderItemInput {
+  id: number
+  name: string
+  sku: string
+  price: number
+  cartQuantity: number
+}
+
 const api = {
   products: {
     getAll: () => ipcRenderer.invoke('products:get'),
     add: (product: ProductInput) => ipcRenderer.invoke('products:add', product),
     delete: (id: number) => ipcRenderer.invoke('products:delete', id),
-    update: (product: any) => ipcRenderer.invoke('products:update', product),
+    update: (product: any) => ipcRenderer.invoke('products:update', product)
   },
   categories: {
     getAll: () => ipcRenderer.invoke('categories:get'),
@@ -22,7 +30,10 @@ const api = {
     delete: (id: number) => ipcRenderer.invoke('categories:delete', id)
   },
   orders: {
-    process: (cart: any[]) => ipcRenderer.invoke('orders:process', cart)
+    process: (cart: OrderItemInput[], printed?: boolean) =>
+      ipcRenderer.invoke('orders:process', cart, printed),
+    getAll: () => ipcRenderer.invoke('orders:get'),
+    getById: (id: number) => ipcRenderer.invoke('orders:getById', id)
   }
 }
 
