@@ -143,54 +143,61 @@ export function PosPage(): JSX.Element {
             />
           </div>
 
-          {/* Product list — vertical rows */}
-          <div className="flex-1 min-h-0 overflow-y-auto rounded-lg border border-slate-200 divide-y divide-slate-100 bg-white">
+          {/* Product list — polished vertical rows */}
+          <div className="flex-1 min-h-0 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-sm">
             {filteredProducts.length === 0 ? (
               <div className="text-center py-16 text-slate-400 text-sm">
                 {searchQuery ? `No products match "${searchQuery}"` : 'No products found.'}
               </div>
             ) : (
-              filteredProducts.map((p) => {
-                const outOfStock = p.quantity <= 0
-                const lowStock = !outOfStock && p.quantity <= 5
-                return (
-                  <button
-                    key={p.id}
-                    onClick={() => addToCart(p)}
-                    disabled={outOfStock}
-                    className="w-full flex items-center gap-4 px-4 py-3 text-left hover:bg-indigo-50/50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    {/* Colored product initial */}
-                    <div className="w-9 h-9 shrink-0 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center text-sm font-semibold">
-                      {p.name.charAt(0).toUpperCase()}
-                    </div>
+              <div className="divide-y divide-slate-100">
+                {filteredProducts.map((p) => {
+                  const outOfStock = p.quantity <= 0
+                  const lowStock = !outOfStock && p.quantity <= 5
 
-                    {/* Name + SKU */}
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium text-slate-800 truncate">{p.name}</div>
-                      <div className="text-xs text-slate-400 mt-0.5">{p.sku || 'No SKU'}</div>
-                    </div>
-
-                    {/* Stock badge — color reflects level */}
-                    <span
-                      className={`text-xs font-medium px-2 py-0.5 rounded-full ${
-                        outOfStock
-                          ? 'bg-red-50 text-red-500'
-                          : lowStock
-                            ? 'bg-amber-50 text-amber-600'
-                            : 'bg-emerald-50 text-emerald-600'
-                      }`}
+                  return (
+                    <button
+                      key={p.id}
+                      onClick={() => addToCart(p)}
+                      disabled={outOfStock}
+                      className="group w-full flex items-center gap-4 px-4 py-3.5 text-left bg-white hover:bg-indigo-50/40 transition-all duration-150 disabled:opacity-40 disabled:cursor-not-allowed"
                     >
-                      {outOfStock ? 'Out of stock' : `${p.quantity} in stock`}
-                    </span>
+                      {/* Colored product initial */}
+                      <div className="w-10 h-10 shrink-0 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm font-semibold shadow-sm group-hover:bg-indigo-100 group-hover:border-indigo-300 transition-colors">
+                        {p.name.charAt(0).toUpperCase()}
+                      </div>
 
-                    {/* Price */}
-                    <span className="w-20 text-right text-sm font-semibold text-indigo-600">
-                      ${p.price.toFixed(2)}
-                    </span>
-                  </button>
-                )
-              })
+                      {/* Name + SKU */}
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm font-semibold text-slate-800 truncate">
+                          {p.name}
+                        </div>
+                        <div className="text-xs text-slate-400 mt-1 truncate">
+                          SKU: {p.sku || 'No SKU'}
+                        </div>
+                      </div>
+
+                      {/* Stock badge — color reflects level */}
+                      <span
+                        className={`shrink-0 text-xs font-medium px-2.5 py-1 rounded-full border ${
+                          outOfStock
+                            ? 'bg-red-50 text-red-600 border-red-100'
+                            : lowStock
+                              ? 'bg-amber-50 text-amber-600 border-amber-100'
+                              : 'bg-emerald-50 text-emerald-600 border-emerald-100'
+                        }`}
+                      >
+                        {outOfStock ? 'Out of stock' : `${p.quantity} in stock`}
+                      </span>
+
+                      {/* Price */}
+                      <span className="w-20 shrink-0 text-right text-sm font-bold text-indigo-600">
+                        ${p.price.toFixed(2)}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
             )}
           </div>
         </div>

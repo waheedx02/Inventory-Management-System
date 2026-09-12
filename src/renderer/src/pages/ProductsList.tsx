@@ -22,6 +22,7 @@ export function ProductsList(): JSX.Element {
   const [categories, setCategories] = useState<Category[]>([])
   const [selectedCategory, setSelectedCategory] = useState<string>('')
   const [editingProduct, setEditingProduct] = useState<Product | null>(null)
+  const [deletingProduct, setDeletingProduct] = useState<Product | null>(null)
 
   // Tracks which cell (product id + field) is currently in "click to edit" mode
   const [editingCell, setEditingCell] = useState<{ id: number; field: EditableField } | null>(null)
@@ -99,8 +100,26 @@ export function ProductsList(): JSX.Element {
   }
 
   const handleDelete = async (id: number) => {
-    await window.api.products.delete(id)
-    loadProducts()
+    try {
+      await window.api.products.delete(id)
+      await loadProducts()
+    } catch (error) {
+      console.error('Failed to delete product:', error)
+
+      const message =
+        error instanceof Error
+          ? error.message
+          : 'Failed to delete product. Please try again.'
+
+      alert(message)
+    }
+  }
+
+  const confirmDelete = async () => {
+    if (!deletingProduct) return
+
+    await handleDelete(deletingProduct.id)
+    setDeletingProduct(null)
   }
 
   // Commits an inline price/quantity edit. Optimistic: updates the UI instantly,
@@ -311,7 +330,7 @@ export function ProductsList(): JSX.Element {
                     Edit
                   </button>
                   <button
-                    onClick={() => handleDelete(p.id)}
+                    onClick={() => setDeletingProduct(p)}
                     className="text-red-500 hover:text-red-700 font-medium text-xs bg-red-50 hover:bg-red-100 px-3 py-1 rounded-md cursor-pointer"
                   >
                     Delete
@@ -322,6 +341,86 @@ export function ProductsList(): JSX.Element {
           )}
         </div>
       </div>
+
+      {/* Delete Confirmation Dialog */}
+      {deletingProduct && (
+        <div
+          className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 px-4"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setDeletingProduct(null)
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-product-title"
+            className="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 overflow-hidden"
+          >
+            <div className="p-6">
+              <div className="flex items-start gap-4">
+                <div className="flex items-center justify-center w-11 h-11 rounded-full bg-red-50 border border-red-100 shrink-0">
+                  <svg
+                    className="w-5 h-5 text-red-600"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <path
+                      d="M12 9v4"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M12 17h.01"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M10.3 3.8 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.8a2 2 0 0 0-3.4 0Z"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </div>
+
+                <div className="min-w-0">
+                  <h3
+                    id="delete-product-title"
+                    className="text-lg font-bold text-slate-800"
+                  >
+                    Delete Product
+                  </h3>
+                  <p className="text-sm text-slate-500 mt-1 leading-5">
+                    Are you sure you want to delete{' '}
+                    <span className="font-semibold text-slate-700">
+                      {deletingProduct.name}
+                    </span>
+                    ? This action cannot be undone.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3 px-6 py-4 bg-slate-50 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setDeletingProduct(null)}
+                className="px-4 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-600 hover:bg-white transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmDelete}
+                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-medium rounded-lg text-sm transition-colors cursor-pointer"
+              >
+                Delete Product
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Edit Product Modal — still used for name / category / SKU changes */}
       {editingProduct && (

@@ -3,7 +3,7 @@ import db from './db'
 export interface Product {
   id?: number
   name: string
-  sku: string
+  sku: string | null
   category_id: number | null
   category_name?: string
   price: number
@@ -19,35 +19,113 @@ export function getProducts(): Product[] {
     LEFT JOIN categories c ON p.category_id = c.id 
     ORDER BY p.id DESC
   `)
+
   return stmt.all() as Product[]
 }
 
-export function addProduct(product: Omit<Product, 'id' | 'created_at' | 'category_name'>): number | bigint {
-  const stmt = db.prepare(`
-    INSERT INTO products (name, sku, category_id, price, quantity, min_stock_level)
-    VALUES (@name, @sku, @category_id, @price, @quantity, @min_stock_level)
-  `)
-  const info = stmt.run(product)
-  return info.lastInsertRowid
+export function addProduct(
+  product: Omit<Product, 'id' | 'created_at' | 'category_name'>
+): number | bigint {
+  try {
+    const stmt = db.prepare(`
+      INSERT INTO products (
+        name,
+        sku,
+        category_id,
+        price,
+        quantity,
+        min_stock_level
+      )
+      VALUES (
+        @name,
+        @sku,
+        @category_id,
+        @price,
+        @quantity,
+        @min_stock_level
+      )
+    `)
+
+    const info = stmt.run({
+      ...product,
+      sku: product.sku?.trim() || null
+    })
+
+    return info.lastInsertRowid
+  } catch (error) {
+    if (
+      error &&
+      typeof error === 'object' &&
+      'code' in error &&
+      error.code === 'SQLITE_CONSTRAINT_UNIQUE'
+    ) {
+      throw new Error(
+        `A product with SKU "${product.sku}" already exists.`
+      )
+    }
+
+    throw error
+  }
 }
 
 export function deleteProduct(id: number): boolean {
+  const orderItem = db
+    .prepare(`
+      SELECT id
+      FROM order_items
+      WHERE product_id = ?
+      LIMIT 1
+    `)
+    .get(id)
+
+  if (orderItem) {
+    throw new Error(
+      'This product cannot be deleted because it is already used in an order.'
+    )
+  }
+
   const stmt = db.prepare('DELETE FROM products WHERE id = ?')
   const info = stmt.run(id)
+
   return info.changes > 0
 }
 
 export function updateProduct(product: Product): boolean {
-  const stmt = db.prepare(`
-    UPDATE products 
-    SET name = @name,
-        sku = @sku,
-        category_id = @category_id,
-        price = @price,
-        quantity = @quantity,
-        min_stock_level = @min_stock_level
-    WHERE id = @id
-  `)
-  const info = stmt.run(product)
-  return info.changes > 0
+  try {
+    const stmt = db.prepare(`
+      UPDATE products 
+      SET name = @name,
+          sku = @sku,
+          category_id = @category_id,
+          price = @price,
+          quantity = @quantity,
+          min_stock_level = @min_stock_level
+      WHERE id = @id
+    `)
+
+    const info = stmt.run({
+      id: product.id,
+      name: product.name,
+      sku: product.sku?.trim() || null,
+      category_id: product.category_id,
+      price: product.price,
+      quantity: product.quantity,
+      min_stock_level: product.min_stock_level ?? 5
+    })
+
+    return info.changes > 0
+  } catch (error) {
+    if (
+      error &&
+      typeof error === 'object' &&
+      'code' in error &&
+      error.code === 'SQLITE_CONSTRAINT_UNIQUE'
+    ) {
+      throw new Error(
+        `A product with SKU "${product.sku}" already exists.`
+      )
+    }
+
+    throw error
+  }
 }
