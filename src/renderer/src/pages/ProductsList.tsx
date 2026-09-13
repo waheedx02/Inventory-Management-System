@@ -7,6 +7,7 @@ import { ProductTable } from '../components/ProductList/ProductTable'
 import { DeleteProductDialog } from '..//components/ProductList/DeleteProductDialog'
 import { EditProductModal } from '../components/ProductList/EditProductModal'
 import { ArchivedProductTable } from '../components/ProductList/ArchivedProductTable'
+import { ProductSearch } from '../components/ProductList/ProductSearch'
 
 import type {
   Category,
@@ -23,6 +24,7 @@ export function ProductsList(): JSX.Element {
 
   const [selectedCategory, setSelectedCategory] = useState('')
   const [activeTab, setActiveTab] = useState<ProductTab>('active')
+  const [searchQuery, setSearchQuery] = useState('')
 
   const [editingProduct, setEditingProduct] =
     useState<Product | null>(null)
@@ -432,6 +434,47 @@ export function ProductsList(): JSX.Element {
       )
     }
   }
+  
+  // -----------------------------
+  // Filter Products by Search Query
+  // -----------------------------
+
+  const normalizedSearch = searchQuery.trim().toLowerCase()
+
+  const filteredProducts = products.filter((product) => {
+    if (!normalizedSearch) {
+      return true
+    }
+
+    return (
+      product.name.toLowerCase().includes(normalizedSearch) ||
+      (product.sku ?? '')
+        .toLowerCase()
+        .includes(normalizedSearch) ||
+      (product.category_name ?? '')
+        .toLowerCase()
+        .includes(normalizedSearch)
+    )
+  })
+
+  const filteredArchivedProducts =
+    archivedProducts.filter((product) => {
+      if (!normalizedSearch) {
+        return true
+      }
+
+    return (
+      product.name
+        .toLowerCase()
+        .includes(normalizedSearch) ||
+      (product.sku ?? '')
+        .toLowerCase()
+        .includes(normalizedSearch) ||
+      (product.category_name ?? '')
+        .toLowerCase()
+        .includes(normalizedSearch)
+    )
+  })
 
   // -----------------------------
   // Render
@@ -456,9 +499,14 @@ export function ProductsList(): JSX.Element {
           onTabChange={setActiveTab}
         />
 
+        <ProductSearch
+          value={searchQuery}
+          onChange={setSearchQuery}
+        />
+
         {activeTab === 'active' ? (
           <ProductTable
-            products={products}
+            products={filteredProducts}
             editingCell={editingCell}
             onEditProduct={setEditingProduct}
             onArchiveProduct={handleArchive}
@@ -472,13 +520,11 @@ export function ProductsList(): JSX.Element {
             onCancelInlineEdit={() =>
               setEditingCell(null)
             }
-            onCommitInlineEdit={
-              commitInlineEdit
-            }
+            onCommitInlineEdit={commitInlineEdit}
           />
         ) : (
           <ArchivedProductTable
-            products={archivedProducts}
+            products={filteredArchivedProducts}
             onRestore={handleRestore}
           />
         )}
