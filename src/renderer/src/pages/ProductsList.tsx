@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 
-import { AddProductForm } from '../components/ProductList/AddProductForm'
-import { ProductTabs } from '../components/ProductList/ProductTabs'
-import { ProductTable } from '../components/ProductList/ProductTable'
-import { DeleteProductDialog } from '..//components/ProductList/DeleteProductDialog'
-import { EditProductModal } from '../components/ProductList/EditProductModal'
-import { ArchivedProductTable } from '../components/ProductList/ArchivedProductTable'
-import { ProductSearch } from '../components/ProductList/ProductSearch'
+import { AddProductForm } from '../components/ProductListPage/AddProductForm'
+import { ProductTabs } from '../components/ProductListPage/ProductTabs'
+import { ProductTable } from '../components/ProductListPage/ProductTable'
+import { DeleteProductDialog } from '../components/ProductListPage/DeleteProductDialog'
+import { EditProductModal } from '../components/ProductListPage/EditProductModal'
+import { ArchivedProductTable } from '../components/ProductListPage/ArchivedProductTable'
+import { ProductSearch } from '../components/ProductListPage/ProductSearch'
 
 import type {
   Category,
@@ -15,7 +15,7 @@ import type {
   NewProduct,
   Product,
   ProductTab
-} from '../components/ProductList/types'
+} from '../components/ProductListPage/types'
 
 export function ProductsList(): JSX.Element {
   const [products, setProducts] = useState<Product[]>([])
