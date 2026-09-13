@@ -25,7 +25,8 @@ const api = {
     update: (product) => ipcRenderer.invoke('products:update', product),
     delete: (id) => ipcRenderer.invoke('products:delete', id),
     archive: (id) => ipcRenderer.invoke('products:archive', id),
-    restore: (id) => ipcRenderer.invoke('products:restore', id)
+    restore: (id) => ipcRenderer.invoke('products:restore', id),
+    hasOrderHistory: (id: number) => ipcRenderer.invoke('products:hasOrderHistory',id),
   },
   categories: {
     getAll: () => ipcRenderer.invoke('categories:get'),

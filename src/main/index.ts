@@ -2,7 +2,7 @@ import { app, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { initDatabase } from './db'
-import { getProducts, getArchivedProducts, addProduct, deleteProduct, updateProduct, archiveProduct, restoreProduct } from './products'
+import { getProducts, getArchivedProducts, addProduct, deleteProduct, updateProduct, archiveProduct, restoreProduct, hasOrderHistory } from './products'
 import { getCategories,  addCategory, deleteCategory } from './categories'
 import { processOrder, getOrders, getOrderById } from './orders'
 
@@ -45,6 +45,7 @@ app.whenReady().then(() => {
   ipcMain.handle('products:getArchived', () => getArchivedProducts())
   ipcMain.handle('products:archive', (_, id) => archiveProduct(id))
   ipcMain.handle('products:restore', (_, id) => restoreProduct(id))
+  ipcMain.handle('products:hasOrderHistory',(_, id: number) => hasOrderHistory(id))
 
   ipcMain.handle('categories:get', () => getCategories())
   ipcMain.handle('categories:add', (_, name: string) => addCategory(name))

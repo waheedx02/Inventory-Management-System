@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react'
 import {
   FiSearch,
-  FiX,
   FiMinus,
   FiPlus,
   FiCheck,
-  FiPrinter
+  FiPrinter,
+  FiTrash
 } from 'react-icons/fi'
 
 interface Product {
@@ -223,9 +223,9 @@ export function PosPage(): JSX.Element {
                       <button
                         onClick={() => removeFromCart(item.id)}
                         aria-label="Remove item"
-                        className="shrink-0 text-slate-300 hover:text-red-500 transition-colors cursor-pointer"
+                        className="text-red-500 hover:text-red-700 font-medium text-xs bg-red-50 hover:bg-red-100 px-3 py-1 rounded-md cursor-pointer"
                       >
-                        <FiX size={14} />
+                        <FiTrash size={14} />
                       </button>
                     </div>
 

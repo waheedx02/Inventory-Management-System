@@ -70,28 +70,6 @@ export function addProduct(
   }
 }
 
-export function deleteProduct(id: number): boolean {
-  const orderItem = db
-    .prepare(`
-      SELECT id
-      FROM order_items
-      WHERE product_id = ?
-      LIMIT 1
-    `)
-    .get(id)
-
-  if (orderItem) {
-    throw new Error(
-      'This product cannot be deleted because it is already used in an order.'
-    )
-  }
-
-  const stmt = db.prepare('DELETE FROM products WHERE id = ?')
-  const info = stmt.run(id)
-
-  return info.changes > 0
-}
-
 export function updateProduct(product: Product): boolean {
   try {
     const stmt = db.prepare(`
@@ -162,6 +140,37 @@ export function restoreProduct(id: number): boolean {
     SET archived = 0
     WHERE id = ?
   `)
+
+  const info = stmt.run(id)
+
+  return info.changes > 0
+}
+
+export function hasOrderHistory(productId: number): boolean {
+  const orderItem = db
+    .prepare(`
+      SELECT 1
+      FROM order_items
+      WHERE product_id = ?
+      LIMIT 1
+    `)
+    .get(productId)
+
+  return !!orderItem
+}
+
+export function deleteProduct(id: number): boolean {
+  const hasOrders = hasOrderHistory(id)
+
+  if (hasOrders) {
+    throw new Error(
+      'This product cannot be deleted because it is already in the order history.'
+    )
+  }
+
+  const stmt = db.prepare(
+    'DELETE FROM products WHERE id = ?'
+  )
 
   const info = stmt.run(id)
 

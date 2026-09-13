@@ -4,9 +4,9 @@ import type { FormEvent } from 'react'
 import { AddProductForm } from '../components/ProductList/AddProductForm'
 import { ProductTabs } from '../components/ProductList/ProductTabs'
 import { ProductTable } from '../components/ProductList/ProductTable'
-import { ArchivedProductTable } from '../components/ProductList/ArchivedProductTable'
-import { ArchiveConfirmationDialog } from '../components/ProductList/ArchiveConfirmationDialog'
+import { DeleteProductDialog } from '..//components/ProductList/DeleteProductDialog'
 import { EditProductModal } from '../components/ProductList/EditProductModal'
+import { ArchivedProductTable } from '../components/ProductList/ArchivedProductTable'
 
 import type {
   Category,
@@ -27,9 +27,6 @@ export function ProductsList(): JSX.Element {
   const [editingProduct, setEditingProduct] =
     useState<Product | null>(null)
 
-  const [archivingProduct, setArchivingProduct] =
-    useState<Product | null>(null)
-
   const [editingCell, setEditingCell] = useState<{
     id: number
     field: EditableField
@@ -41,6 +38,11 @@ export function ProductsList(): JSX.Element {
     price: '',
     quantity: ''
   })
+
+  // Delete state
+  const [deletingProduct, setDeletingProduct] = useState<Product | null>(null)
+  const [deleteHasOrderHistory, setDeleteHasOrderHistory] = useState(false)
+  const [isDeleteLoading, setIsDeleteLoading] = useState(false)
 
   // -----------------------------
   // Load Products
@@ -64,7 +66,10 @@ export function ProductsList(): JSX.Element {
       const data = await window.api.products.getArchived()
       setArchivedProducts(data)
     } catch (error) {
-      console.error('Failed to load archived products:', error)
+      console.error(
+        'Failed to load archived products:',
+        error
+      )
     }
   }
 
@@ -77,7 +82,10 @@ export function ProductsList(): JSX.Element {
       const data = await window.api.categories.getAll()
       setCategories(data)
     } catch (error) {
-      console.error('Failed to load categories:', error)
+      console.error(
+        'Failed to load categories:',
+        error
+      )
     }
   }
 
@@ -112,7 +120,10 @@ export function ProductsList(): JSX.Element {
           ? parseInt(selectedCategory, 10)
           : null,
         price: parseFloat(newProduct.price),
-        quantity: parseInt(newProduct.quantity || '0', 10),
+        quantity: parseInt(
+          newProduct.quantity || '0',
+          10
+        ),
         min_stock_level: 5
       })
 
@@ -127,7 +138,10 @@ export function ProductsList(): JSX.Element {
 
       await loadProducts()
     } catch (error) {
-      console.error('Failed to add product:', error)
+      console.error(
+        'Failed to add product:',
+        error
+      )
 
       const message =
         error instanceof Error
@@ -156,7 +170,8 @@ export function ProductsList(): JSX.Element {
         id: editingProduct.id,
         name: editingProduct.name,
         sku: editingProduct.sku || '',
-        category_id: editingProduct.category_id || null,
+        category_id:
+          editingProduct.category_id || null,
         price: Number(editingProduct.price),
         quantity: Number(editingProduct.quantity)
       })
@@ -169,7 +184,10 @@ export function ProductsList(): JSX.Element {
         loadCategories()
       ])
     } catch (error) {
-      console.error('Failed to update product:', error)
+      console.error(
+        'Failed to update product:',
+        error
+      )
 
       const message =
         error instanceof Error
@@ -184,16 +202,19 @@ export function ProductsList(): JSX.Element {
   // Archive Product
   // -----------------------------
 
-  const handleArchive = async (id: number) => {
+  const handleArchive = async (product: Product) => {
     try {
-      await window.api.products.archive(id)
+      await window.api.products.archive(product.id)
 
       await Promise.all([
         loadProducts(),
         loadArchivedProducts()
       ])
     } catch (error) {
-      console.error('Failed to archive product:', error)
+      console.error(
+        'Failed to archive product:',
+        error
+      )
 
       const message =
         error instanceof Error
@@ -202,20 +223,6 @@ export function ProductsList(): JSX.Element {
 
       alert(message)
     }
-  }
-
-  // -----------------------------
-  // Confirm Archive
-  // -----------------------------
-
-  const confirmArchive = async () => {
-    if (!archivingProduct) {
-      return
-    }
-
-    await handleArchive(archivingProduct.id)
-
-    setArchivingProduct(null)
   }
 
   // -----------------------------
@@ -231,7 +238,10 @@ export function ProductsList(): JSX.Element {
         loadArchivedProducts()
       ])
     } catch (error) {
-      console.error('Failed to restore product:', error)
+      console.error(
+        'Failed to restore product:',
+        error
+      )
 
       const message =
         error instanceof Error
@@ -239,6 +249,110 @@ export function ProductsList(): JSX.Element {
           : 'Failed to restore product. Please try again.'
 
       alert(message)
+    }
+  }
+
+  // -----------------------------
+  // Delete Product Click
+  // -----------------------------
+
+  const handleDeleteClick = async (
+    product: Product
+  ) => {
+    try {
+      const hasOrders =
+        await window.api.products.hasOrderHistory(
+          product.id
+        )
+
+      setDeletingProduct(product)
+      setDeleteHasOrderHistory(hasOrders)
+    } catch (error) {
+      console.error(
+        'Failed to check product order history:',
+        error
+      )
+
+      alert(
+        'Failed to check product order history. Please try again.'
+      )
+    }
+  }
+
+  // -----------------------------
+  // Confirm Delete
+  // -----------------------------
+
+  const confirmDelete = async () => {
+    if (!deletingProduct) {
+      return
+    }
+
+    setIsDeleteLoading(true)
+
+    try {
+      await window.api.products.delete(
+        deletingProduct.id
+      )
+
+      setDeletingProduct(null)
+      setDeleteHasOrderHistory(false)
+
+      await loadProducts()
+    } catch (error) {
+      console.error(
+        'Failed to delete product:',
+        error
+      )
+
+      const message =
+        error instanceof Error
+          ? error.message
+          : 'Failed to delete product. Please try again.'
+
+      alert(message)
+    } finally {
+      setIsDeleteLoading(false)
+    }
+  }
+
+  // -----------------------------
+  // Archive From Delete Dialog
+  // -----------------------------
+
+  const archiveFromDeleteDialog = async () => {
+    if (!deletingProduct) {
+      return
+    }
+
+    setIsDeleteLoading(true)
+
+    try {
+      await window.api.products.archive(
+        deletingProduct.id
+      )
+
+      setDeletingProduct(null)
+      setDeleteHasOrderHistory(false)
+
+      await Promise.all([
+        loadProducts(),
+        loadArchivedProducts()
+      ])
+    } catch (error) {
+      console.error(
+        'Failed to archive product:',
+        error
+      )
+
+      const message =
+        error instanceof Error
+          ? error.message
+          : 'Failed to archive product. Please try again.'
+
+      alert(message)
+    } finally {
+      setIsDeleteLoading(false)
     }
   }
 
@@ -319,9 +433,12 @@ export function ProductsList(): JSX.Element {
     }
   }
 
+  // -----------------------------
+  // Render
+  // -----------------------------
+
   return (
     <div className="space-y-6">
-      {/* Add Product */}
       <AddProductForm
         newProduct={newProduct}
         categories={categories}
@@ -331,9 +448,7 @@ export function ProductsList(): JSX.Element {
         onSubmit={handleSubmit}
       />
 
-      {/* Product List */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-        {/* Tabs */}
         <ProductTabs
           activeTab={activeTab}
           activeCount={products.length}
@@ -341,13 +456,13 @@ export function ProductsList(): JSX.Element {
           onTabChange={setActiveTab}
         />
 
-        {/* Active Products */}
         {activeTab === 'active' ? (
           <ProductTable
             products={products}
             editingCell={editingCell}
             onEditProduct={setEditingProduct}
-            onArchiveProduct={setArchivingProduct}
+            onArchiveProduct={handleArchive}
+            onDeleteProduct={handleDeleteClick}
             onStartInlineEdit={(id, field) =>
               setEditingCell({
                 id,
@@ -357,10 +472,11 @@ export function ProductsList(): JSX.Element {
             onCancelInlineEdit={() =>
               setEditingCell(null)
             }
-            onCommitInlineEdit={commitInlineEdit}
+            onCommitInlineEdit={
+              commitInlineEdit
+            }
           />
         ) : (
-          /* Archived Products */
           <ArchivedProductTable
             products={archivedProducts}
             onRestore={handleRestore}
@@ -368,16 +484,20 @@ export function ProductsList(): JSX.Element {
         )}
       </div>
 
-      {/* Archive Confirmation */}
-      <ArchiveConfirmationDialog
-        product={archivingProduct}
-        onCancel={() =>
-          setArchivingProduct(null)
-        }
-        onConfirm={confirmArchive}
+      <DeleteProductDialog
+        product={deletingProduct}
+        hasOrderHistory={deleteHasOrderHistory}
+        isLoading={isDeleteLoading}
+        onCancel={() => {
+          if (!isDeleteLoading) {
+            setDeletingProduct(null)
+            setDeleteHasOrderHistory(false)
+          }
+        }}
+        onDelete={confirmDelete}
+        onArchive={archiveFromDeleteDialog}
       />
 
-      {/* Edit Product */}
       <EditProductModal
         product={editingProduct}
         categories={categories}

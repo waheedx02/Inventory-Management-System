@@ -3,12 +3,23 @@ import type { EditableField, Product } from './types'
 
 interface ProductTableProps {
   products: Product[]
-  editingCell: { id: number; field: EditableField } | null
+  editingCell: {
+    id: number
+    field: EditableField
+  } | null
   onEditProduct: (product: Product) => void
   onArchiveProduct: (product: Product) => void
-  onStartInlineEdit: (id: number, field: EditableField) => void
+  onDeleteProduct: (product: Product) => void
+  onStartInlineEdit: (
+    id: number,
+    field: EditableField
+  ) => void
   onCancelInlineEdit: () => void
-  onCommitInlineEdit: (product: Product, field: EditableField, value: string) => void
+  onCommitInlineEdit: (
+    product: Product,
+    field: EditableField,
+    rawValue: string
+  ) => void
 }
 
 function EditIcon(): JSX.Element {
@@ -66,6 +77,7 @@ export function ProductTable({
   editingCell,
   onEditProduct,
   onArchiveProduct,
+  onDeleteProduct,
   onStartInlineEdit,
   onCancelInlineEdit,
   onCommitInlineEdit
@@ -172,6 +184,13 @@ export function ProductTable({
                   className="text-amber-600 hover:text-amber-700 font-medium text-xs bg-amber-50 hover:bg-amber-100 px-3 py-1 rounded-md cursor-pointer"
                 >
                   Archive
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onDeleteProduct(product)}
+                  className="text-red-500 hover:text-red-700 font-medium text-xs bg-red-50 hover:bg-red-100 px-3 py-1 rounded-md cursor-pointer"
+                >
+                  Delete
                 </button>
               </div>
             </div>
