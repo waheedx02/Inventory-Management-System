@@ -28,16 +28,23 @@ const api = {
     restore: (id) => ipcRenderer.invoke('products:restore', id),
     hasOrderHistory: (id: number) => ipcRenderer.invoke('products:hasOrderHistory',id),
   },
+
   categories: {
     getAll: () => ipcRenderer.invoke('categories:get'),
     add: (name: string) => ipcRenderer.invoke('categories:add', name),
     delete: (id: number) => ipcRenderer.invoke('categories:delete', id)
   },
+
   orders: {
     process: (cart: OrderItemInput[], printed?: boolean) =>
       ipcRenderer.invoke('orders:process', cart, printed),
     getAll: () => ipcRenderer.invoke('orders:get'),
     getById: (id: number) => ipcRenderer.invoke('orders:getById', id)
+  },
+  
+  database: {
+    getPath: () => ipcRenderer.invoke('database:getPath'),
+    backup: () => ipcRenderer.invoke('database:backup')
   }
 }
 

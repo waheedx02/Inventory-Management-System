@@ -2,8 +2,13 @@ import Database from 'better-sqlite3'
 import path from 'path'
 import { app } from 'electron'
 
-const dbPath = path.join(app.getPath('userData'), 'inventory.db')
-const db: InstanceType<typeof Database> = new Database(dbPath)
+export const dbPath = path.join(
+  app.getPath('userData'),
+  'inventory.db'
+)
+
+export const db: InstanceType<typeof Database> =
+  new Database(dbPath)
 
 export function initDatabase(): void {
   db.exec(`
@@ -56,7 +61,7 @@ export function initDatabase(): void {
 
     CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items (order_id);
   `)
-  
+
   const productColumns = db
     .prepare(`PRAGMA table_info(products)`)
     .all() as { name: string }[]

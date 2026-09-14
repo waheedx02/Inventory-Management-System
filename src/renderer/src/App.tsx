@@ -7,7 +7,7 @@ import { OrderHistory } from './pages/OrderHistory'
 
 export function App(): JSX.Element {
   const [activeTab, setActiveTab] = useState('pos')
-
+  
   return (
     <Layout activeTab={activeTab} setActiveTab={setActiveTab}>
       {activeTab === 'pos' && <PosPage />}

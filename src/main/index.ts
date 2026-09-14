@@ -1,10 +1,11 @@
-import { app, BrowserWindow, ipcMain } from 'electron'
+import { app, BrowserWindow, ipcMain, dialog } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
-import { initDatabase } from './db'
+import { initDatabase } from './database'
 import { getProducts, getArchivedProducts, addProduct, deleteProduct, updateProduct, archiveProduct, restoreProduct, hasOrderHistory } from './products'
 import { getCategories,  addCategory, deleteCategory } from './categories'
 import { processOrder, getOrders, getOrderById } from './orders'
+import { backupDatabase, getDatabasePath } from './databaseBackup'
 
 function createWindow(): void {
   initDatabase()
@@ -54,6 +55,50 @@ app.whenReady().then(() => {
   ipcMain.handle('orders:process', (_, cart, printed) => processOrder(cart, printed))
   ipcMain.handle('orders:get', () => getOrders())
   ipcMain.handle('orders:getById', (_, id: number) => getOrderById(id))
+
+  ipcMain.handle('database:getPath', () => {
+    return getDatabasePath()
+  })
+
+  ipcMain.handle('database:backup', async () => {
+    const result = await dialog.showSaveDialog({
+      title: 'Backup Inventory Database',
+      defaultPath: 'inventory-backup.db',
+      filters: [
+        {
+          name: 'SQLite Database',
+          extensions: ['db']
+        }
+      ]
+    })
+
+    if (result.canceled || !result.filePath) {
+      return {
+        success: false,
+        canceled: true
+      }
+    }
+
+    try {
+      await backupDatabase(result.filePath)
+
+      return {
+        success: true,
+        path: result.filePath
+      }
+    } catch (error) {
+      console.error('Database backup failed:', error)
+
+      return {
+        success: false,
+        canceled: false,
+        error:
+          error instanceof Error
+            ? error.message
+            : 'Failed to create database backup.'
+      }
+    }
+  })
 
   createWindow()
 })

@@ -1,4 +1,4 @@
-import db from './db'
+import db from './database'
 
 export interface OrderItemInput {
   id: number // product id
