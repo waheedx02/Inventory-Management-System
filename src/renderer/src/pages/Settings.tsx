@@ -7,6 +7,7 @@ import {
   AlertCircle,
   FolderOpen,
   AlertTriangle,
+  Copy
 } from 'lucide-react'
 
 type Status = {
@@ -20,6 +21,7 @@ export function Settings(): JSX.Element {
   const [isRestoring, setIsRestoring] = useState(false)
   const [status, setStatus] = useState<Status>(null)
   const [showRestoreConfirm, setShowRestoreConfirm] = useState(false)
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     loadDatabasePath()
@@ -171,20 +173,45 @@ export function Settings(): JSX.Element {
         </div>
 
         <div className="px-6 py-5">
-          <div className="flex items-center gap-3 p-3 bg-slate-50 border border-slate-200 rounded-lg">
+          <button
+            type="button"
+            onClick={async () => {
+              if (!databasePath) return;
+
+              await navigator.clipboard.writeText(databasePath);
+              setCopied(true);
+
+              setTimeout(() => {
+                setCopied(false);
+              }, 1500);
+            }}
+            disabled={!databasePath}
+            title="Click to copy database location"
+            className="w-full flex items-center gap-3 p-3 bg-slate-50 border border-slate-200 rounded-lg text-left hover:bg-slate-100 hover:border-slate-300 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
+          >
             <FolderOpen
               size={17}
               className="text-slate-400 shrink-0"
             />
 
             <p
-              className="text-sm text-slate-600 break-all"
+              className="flex-1 text-sm text-slate-600 break-all"
               title={databasePath}
             >
-              {databasePath ||
-                'Loading database location...'}
+              {databasePath || "Loading database location..."}
             </p>
-          </div>
+
+            {copied ? (
+              <span className="text-xs font-medium text-emerald-600">
+                Copied!
+              </span>
+            ) : (
+              <Copy
+                size={16}
+                className="text-slate-400 shrink-0"
+              />
+            )}
+          </button>
         </div>
       </section>
 
