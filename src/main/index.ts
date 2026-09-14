@@ -5,7 +5,7 @@ import { initDatabase } from './database'
 import { getProducts, getArchivedProducts, addProduct, deleteProduct, updateProduct, archiveProduct, restoreProduct, hasOrderHistory } from './products'
 import { getCategories,  addCategory, deleteCategory } from './categories'
 import { processOrder, getOrders, getOrderById } from './orders'
-import { backupDatabase, getDatabasePath } from './databaseBackup'
+import { backupDatabase, getDatabasePath, restoreDatabase } from './databaseBackup'
 
 function createWindow(): void {
   initDatabase()
@@ -96,6 +96,52 @@ app.whenReady().then(() => {
           error instanceof Error
             ? error.message
             : 'Failed to create database backup.'
+      }
+    }
+  })
+
+  ipcMain.handle('database:restore', async () => {
+    const result = await dialog.showOpenDialog({
+      title: 'Restore Inventory Database',
+      properties: ['openFile'],
+      filters: [
+        {
+          name: 'SQLite Database',
+          extensions: ['db']
+        }
+      ]
+    })
+
+    if (result.canceled || !result.filePaths[0]) {
+      return {
+        success: false,
+        canceled: true
+      }
+    }
+
+    try {
+      const safetyBackupPath = await restoreDatabase(
+        result.filePaths[0]
+      )
+
+      app.relaunch()
+      app.exit(0)
+
+      return {
+        success: true,
+        canceled: false,
+        safetyBackupPath
+      }
+    } catch (error) {
+      console.error('Database restore failed:', error)
+
+      return {
+        success: false,
+        canceled: false,
+        error:
+          error instanceof Error
+            ? error.message
+            : 'Failed to restore database.'
       }
     }
   })

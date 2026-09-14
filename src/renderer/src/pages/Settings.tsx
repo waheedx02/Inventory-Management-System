@@ -5,7 +5,8 @@ import {
   Upload,
   CheckCircle2,
   AlertCircle,
-  FolderOpen
+  FolderOpen,
+  AlertTriangle,
 } from 'lucide-react'
 
 type Status = {
@@ -13,11 +14,12 @@ type Status = {
   message: string
 } | null
 
-export function DatabaseSettings(): JSX.Element {
+export function Settings(): JSX.Element {
   const [databasePath, setDatabasePath] = useState('')
   const [isBackingUp, setIsBackingUp] = useState(false)
   const [isRestoring, setIsRestoring] = useState(false)
   const [status, setStatus] = useState<Status>(null)
+  const [showRestoreConfirm, setShowRestoreConfirm] = useState(false)
 
   useEffect(() => {
     loadDatabasePath()
@@ -29,6 +31,11 @@ export function DatabaseSettings(): JSX.Element {
       setDatabasePath(path)
     } catch (error) {
       console.error('Failed to get database path:', error)
+
+      setStatus({
+        type: 'error',
+        message: 'Failed to load database location.'
+      })
     }
   }
 
@@ -46,8 +53,10 @@ export function DatabaseSettings(): JSX.Element {
       if (!result.success) {
         setStatus({
           type: 'error',
-          message: result.error || 'Failed to create database backup.'
+          message:
+            result.error || 'Failed to create database backup.'
         })
+
         return
       }
 
@@ -60,43 +69,63 @@ export function DatabaseSettings(): JSX.Element {
 
       setStatus({
         type: 'error',
-        message: 'Something went wrong while creating the backup.'
+        message:
+          'Something went wrong while creating the backup.'
       })
     } finally {
       setIsBackingUp(false)
     }
   }
 
-  async function handleRestore(): Promise<void> {
+  function handleRestoreClick(): void {
+    setStatus(null)
+    setShowRestoreConfirm(true)
+  }
+
+  async function confirmRestore(): Promise<void> {
     setIsRestoring(true)
     setStatus(null)
 
     try {
-      // Restore IPC will be added next.
       const result = await window.api.database.restore()
 
       if (result.canceled) {
+        setShowRestoreConfirm(false)
         return
       }
 
       if (!result.success) {
+        setShowRestoreConfirm(false)
+
         setStatus({
           type: 'error',
-          message: result.error || 'Failed to restore database.'
+          message:
+            result.error || 'Failed to restore database.'
         })
+
         return
       }
 
+      /*
+       * The main process should relaunch the Electron app
+       * after a successful restore.
+       *
+       * Therefore, normally the application will close/relaunch
+       * before this success message becomes visible.
+       */
+      setShowRestoreConfirm(false)
+
       setStatus({
         type: 'success',
-        message: 'Database restored successfully. Please restart the application.'
+        message: 'Database restored successfully.'
       })
     } catch (error) {
       console.error('Restore failed:', error)
 
       setStatus({
         type: 'error',
-        message: 'Something went wrong while restoring the database.'
+        message:
+          'Something went wrong while restoring the database.'
       })
     } finally {
       setIsRestoring(false)
@@ -112,11 +141,12 @@ export function DatabaseSettings(): JSX.Element {
         </h2>
 
         <p className="mt-1 text-sm text-slate-500">
-          Manage your inventory database, backups, and data restoration.
+          Manage your inventory database, backups, and data
+          restoration.
         </p>
       </div>
 
-      {/* Database location */}
+      {/* Database Location */}
       <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         <div className="px-6 py-5 border-b border-slate-200">
           <div className="flex items-start gap-3">
@@ -133,7 +163,8 @@ export function DatabaseSettings(): JSX.Element {
               </h3>
 
               <p className="mt-1 text-xs text-slate-500">
-                This is where your inventory data is stored locally.
+                This is where your inventory data is stored
+                locally.
               </p>
             </div>
           </div>
@@ -150,13 +181,14 @@ export function DatabaseSettings(): JSX.Element {
               className="text-sm text-slate-600 break-all"
               title={databasePath}
             >
-              {databasePath || 'Loading database location...'}
+              {databasePath ||
+                'Loading database location...'}
             </p>
           </div>
         </div>
       </section>
 
-      {/* Backup */}
+      {/* Backup Database */}
       <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         <div className="px-6 py-5 border-b border-slate-200">
           <div className="flex items-start gap-3">
@@ -173,7 +205,8 @@ export function DatabaseSettings(): JSX.Element {
               </h3>
 
               <p className="mt-1 text-xs text-slate-500">
-                Create a copy of your current inventory database.
+                Create a copy of your current inventory
+                database.
               </p>
             </div>
           </div>
@@ -211,7 +244,7 @@ export function DatabaseSettings(): JSX.Element {
         </div>
       </section>
 
-      {/* Restore */}
+      {/* Restore Database */}
       <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         <div className="px-6 py-5 border-b border-slate-200">
           <div className="flex items-start gap-3">
@@ -228,7 +261,8 @@ export function DatabaseSettings(): JSX.Element {
               </h3>
 
               <p className="mt-1 text-xs text-slate-500">
-                Restore your inventory from a previous database backup.
+                Restore your inventory from a previous
+                database backup.
               </p>
             </div>
           </div>
@@ -247,29 +281,29 @@ export function DatabaseSettings(): JSX.Element {
 
           <button
             type="button"
-            onClick={handleRestore}
+            onClick={handleRestoreClick}
             disabled={isBackingUp || isRestoring}
             className="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isRestoring ? (
-              <>
-                <span className="w-4 h-4 border-2 border-slate-300 border-t-slate-700 rounded-full animate-spin" />
-                Restoring...
-              </>
-            ) : (
-              <>
-                <Upload size={17} />
-                Restore Database
-              </>
-            )}
+            <Upload size={17} />
+            Restore Database
           </button>
         </div>
 
         <div className="px-6 py-4 bg-amber-50 border-t border-amber-100">
-          <p className="text-xs text-amber-700 leading-5">
-            Restoring a database replaces the current inventory data.
-            Make sure you have a recent backup before continuing.
-          </p>
+          <div className="flex items-start gap-2">
+            <AlertTriangle
+              size={15}
+              className="text-amber-600 mt-0.5 shrink-0"
+            />
+
+            <p className="text-xs text-amber-700 leading-5">
+              Restoring a database replaces the current
+              inventory data. A safety backup of your current
+              database will be created automatically before
+              restoration.
+            </p>
+          </div>
         </div>
       </section>
 
@@ -305,6 +339,93 @@ export function DatabaseSettings(): JSX.Element {
           </p>
         </div>
       )}
+
+      {/* Restore Confirmation Modal */}
+      {showRestoreConfirm && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs px-4"
+          onMouseDown={(event) => {
+            if (
+              event.target === event.currentTarget &&
+              !isRestoring
+            ) {
+              setShowRestoreConfirm(false)
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="restore-database-title"
+            className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden"
+          >
+            <div className="p-6">
+              <div className="flex items-start gap-4">
+                <div className="flex items-center justify-center w-11 h-11 rounded-full bg-amber-50 border border-amber-100 shrink-0">
+                  <AlertTriangle
+                    size={22}
+                    className="text-amber-600"
+                  />
+                </div>
+
+                <div>
+                  <h3
+                    id="restore-database-title"
+                    className="text-lg font-bold text-slate-800"
+                  >
+                    Restore Database?
+                  </h3>
+
+                  <p className="mt-2 text-sm text-slate-500 leading-5">
+                    This will replace your current inventory
+                    data with the selected backup.
+                  </p>
+
+                  <p className="mt-3 text-sm text-slate-500 leading-5">
+                    Your current database will automatically
+                    be backed up before the restore begins.
+                  </p>
+
+                  <p className="mt-3 text-sm font-medium text-amber-700 leading-5">
+                    The application will restart after a
+                    successful restore.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3 px-6 py-4 bg-slate-50 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() =>
+                  setShowRestoreConfirm(false)
+                }
+                disabled={isRestoring}
+                className="px-4 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-600 hover:bg-white transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={confirmRestore}
+                disabled={isRestoring}
+                className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              >
+                {isRestoring && (
+                  <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                )}
+
+                {isRestoring
+                  ? 'Restoring...'
+                  : 'Restore Database'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
+
+export default Settings

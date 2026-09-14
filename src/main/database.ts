@@ -7,8 +7,20 @@ export const dbPath = path.join(
   'inventory.db'
 )
 
-export const db: InstanceType<typeof Database> =
+export let db: InstanceType<typeof Database> =
   new Database(dbPath)
+
+export function closeDatabase(): void {
+  if (db.open) {
+    db.close()
+  }
+}
+
+export function reopenDatabase(): void {
+  if (!db.open) {
+    db = new Database(dbPath)
+  }
+}
 
 export function initDatabase(): void {
   db.exec(`
