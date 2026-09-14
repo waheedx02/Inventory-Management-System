@@ -44,7 +44,8 @@ const api = {
   
   database: {
     getPath: () => ipcRenderer.invoke('database:getPath'),
-    backup: () => ipcRenderer.invoke('database:backup')
+    backup: () => ipcRenderer.invoke('database:backup'),
+    restore: () => ipcRenderer.invoke('database:restore')
   }
 }
 

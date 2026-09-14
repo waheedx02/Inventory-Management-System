@@ -4,6 +4,7 @@ import {
   FiPackage,
   FiTag,
   FiFileText,
+  FiSettings
 } from 'react-icons/fi'
 
 interface LayoutProps {
@@ -16,7 +17,8 @@ const NAV_ITEMS = [
   { id: 'pos', label: 'POS & Search', icon: FiShoppingCart, color: 'text-indigo-500', activeBg: 'bg-indigo-50', activeText: 'text-indigo-700' },
   { id: 'products', label: 'Products', icon: FiPackage, color: 'text-emerald-500', activeBg: 'bg-emerald-50', activeText: 'text-emerald-700' },
   { id: 'categories', label: 'Categories', icon: FiTag, color: 'text-amber-500', activeBg: 'bg-amber-50', activeText: 'text-amber-700' },
-  { id: 'orders', label: 'Order History', icon: FiFileText, color: 'text-sky-500', activeBg: 'bg-sky-50', activeText: 'text-sky-700' }
+  { id: 'orders', label: 'Order History', icon: FiFileText, color: 'text-sky-500', activeBg: 'bg-sky-50', activeText: 'text-sky-700' },
+  { id: 'settings', label: 'Settings', icon: FiSettings, color: 'text-slate-500', activeBg: 'bg-slate-50', activeText: 'text-slate-700' }
 ]
 
 export function Layout({ children, activeTab, setActiveTab }: LayoutProps): JSX.Element {
