@@ -71,6 +71,49 @@ export function initDatabase(): void {
       FOREIGN KEY (order_id) REFERENCES orders (id)
     );
 
+    CREATE TABLE IF NOT EXISTS suppliers (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      company TEXT,
+      phone TEXT,
+      email TEXT,
+      address TEXT,
+      notes TEXT,
+      archived INTEGER NOT NULL DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS purchases (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      supplier_id INTEGER NOT NULL,
+      total REAL NOT NULL DEFAULT 0,
+      payment_status TEXT NOT NULL DEFAULT 'PAID'
+        CHECK(payment_status IN ('PAID', 'PARTIAL', 'UNPAID')),
+      paid_amount REAL NOT NULL DEFAULT 0,
+      notes TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (supplier_id) REFERENCES suppliers(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS purchase_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      purchase_id INTEGER NOT NULL,
+      product_id INTEGER NOT NULL,
+      product_name TEXT NOT NULL,
+      sku TEXT,
+      quantity INTEGER NOT NULL,
+      cost_price REAL NOT NULL,
+      total REAL NOT NULL,
+      FOREIGN KEY (purchase_id) REFERENCES purchases(id),
+      FOREIGN KEY (product_id) REFERENCES products(id)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_purchase_items_purchase_id
+    ON purchase_items (purchase_id);
+
+    CREATE INDEX IF NOT EXISTS idx_purchase_items_product_id
+    ON purchase_items (product_id);
+    
     CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items (order_id);
   `)
 
