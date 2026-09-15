@@ -41,6 +41,59 @@ const api = {
     getAll: () => ipcRenderer.invoke('orders:get'),
     getById: (id: number) => ipcRenderer.invoke('orders:getById', id)
   },
+
+  suppliers: {
+    getAll: () =>
+      ipcRenderer.invoke('suppliers:getAll'),
+
+    getArchived: () =>
+      ipcRenderer.invoke('suppliers:getArchived'),
+
+    getById: (id: number) =>
+      ipcRenderer.invoke('suppliers:getById', id),
+
+    add: (supplier: {
+      name: string
+      company?: string
+      phone?: string
+      email?: string
+      address?: string
+      notes?: string
+    }) =>
+      ipcRenderer.invoke('suppliers:add', supplier),
+
+    update: (
+      id: number,
+      supplier: {
+        name: string
+        company?: string
+        phone?: string
+        email?: string
+        address?: string
+        notes?: string
+      }
+    ) =>
+      ipcRenderer.invoke(
+        'suppliers:update',
+        id,
+        supplier
+      ),
+
+    delete: (id: number) =>
+      ipcRenderer.invoke('suppliers:delete', id),
+
+    archive: (id: number) =>
+      ipcRenderer.invoke('suppliers:archive', id),
+
+    restore: (id: number) =>
+      ipcRenderer.invoke('suppliers:restore', id),
+
+    hasPurchaseHistory: (id: number) =>
+      ipcRenderer.invoke(
+        'suppliers:hasPurchaseHistory',
+        id
+      )
+  },
   
   database: {
     getPath: () => ipcRenderer.invoke('database:getPath'),

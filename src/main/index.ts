@@ -6,6 +6,7 @@ import { getProducts, getArchivedProducts, addProduct, deleteProduct, updateProd
 import { getCategories,  addCategory, deleteCategory } from './categories'
 import { processOrder, getOrders, getOrderById } from './orders'
 import { backupDatabase, getDatabasePath, restoreDatabase } from './databaseBackup'
+import { getSuppliers, getArchivedSuppliers, getSupplierById, addSupplier, updateSupplier, deleteSupplier, archiveSupplier, restoreSupplier, hasPurchaseHistory } from './suppliers'
 
 function createWindow(): void {
   initDatabase()
@@ -47,7 +48,7 @@ app.whenReady().then(() => {
   ipcMain.handle('products:archive', (_, id) => archiveProduct(id))
   ipcMain.handle('products:restore', (_, id) => restoreProduct(id))
   ipcMain.handle('products:hasOrderHistory',(_, id: number) => hasOrderHistory(id))
-
+  
   ipcMain.handle('categories:get', () => getCategories())
   ipcMain.handle('categories:add', (_, name: string) => addCategory(name))
   ipcMain.handle('categories:delete', (_, id: number) => deleteCategory(id))
@@ -55,6 +56,55 @@ app.whenReady().then(() => {
   ipcMain.handle('orders:process', (_, cart, printed) => processOrder(cart, printed))
   ipcMain.handle('orders:get', () => getOrders())
   ipcMain.handle('orders:getById', (_, id: number) => getOrderById(id))
+
+  ipcMain.handle('suppliers:getAll', () => {
+    return getSuppliers()
+  })
+  ipcMain.handle('suppliers:getArchived', () => {
+    return getArchivedSuppliers()
+  })
+  ipcMain.handle(
+    'suppliers:getById',
+    (_, id: number) => {
+      return getSupplierById(id)
+    }
+  )
+  ipcMain.handle(
+    'suppliers:add',
+    (_, supplier) => {
+      return addSupplier(supplier)
+    }
+  )
+  ipcMain.handle(
+    'suppliers:update',
+    (_, id: number, supplier) => {
+      return updateSupplier(id, supplier)
+    }
+  )
+  ipcMain.handle(
+    'suppliers:delete',
+    (_, id: number) => {
+      return deleteSupplier(id)
+    }
+  )
+  ipcMain.handle(
+    'suppliers:archive',
+    (_, id: number) => {
+      return archiveSupplier(id)
+    }
+  )
+  ipcMain.handle(
+    'suppliers:restore',
+    (_, id: number) => {
+      return restoreSupplier(id)
+    }
+  )
+  ipcMain.handle(
+    'suppliers:hasPurchaseHistory',
+    (_, id: number) => {
+      return hasPurchaseHistory(id)
+    }
+  )
 
   ipcMain.handle('database:getPath', () => {
     return getDatabasePath()
@@ -145,6 +195,7 @@ app.whenReady().then(() => {
       }
     }
   })
+
 
   createWindow()
 })
