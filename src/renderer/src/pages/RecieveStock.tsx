@@ -12,6 +12,7 @@ import type {
   PaymentStatus,
   ReceiveStockItem
 } from '../components/RecieveStockPage/types'
+import { FiFileText } from 'react-icons/fi'
 
 interface ReceiveStockProps {
   onCancel?: () => void
@@ -190,7 +191,7 @@ export function ReceiveStock({
   }
 
   return (
-    <div className="max-w-6xl mx-auto p-6">
+    <div className="space-y-6">
       <div className="flex items-center gap-3 mb-6">
         {onCancel && (
           <button
@@ -203,16 +204,22 @@ export function ReceiveStock({
         )}
 
         <div>
-          <h1 className="text-xl font-semibold text-slate-800">
-            Receive Stock
-          </h1>
+          <div className="flex items-center gap-2">
+            <FiFileText
+              size={21}
+              className="text-slate-600"
+            />
+
+            <h1 className="text-2xl font-bold text-slate-800">
+              Receive Stock
+            </h1>
+          </div>
 
           <p className="text-sm text-slate-500 mt-1">
-            Record products received from a supplier.
+            Recieved Stock from suppliers and update inventory levels.
           </p>
         </div>
       </div>
-
       <div className="bg-white border border-slate-200 rounded-xl shadow-sm">
         <div className="p-6 space-y-7">
           <SupplierSelect
