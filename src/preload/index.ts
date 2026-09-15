@@ -94,6 +94,35 @@ const api = {
         id
       )
   },
+  purchases: {
+    getAll: () =>
+      ipcRenderer.invoke('purchases:getAll'),
+
+    getById: (id: number) =>
+      ipcRenderer.invoke('purchases:getById', id),
+
+    getBySupplier: (supplierId: number) =>
+      ipcRenderer.invoke(
+        'purchases:getBySupplier',
+        supplierId
+      ),
+
+    create: (purchase: {
+      supplierId: number
+      items: {
+        productId: number
+        quantity: number
+        costPrice: number
+      }[]
+      paymentStatus: 'PAID' | 'PARTIAL' | 'UNPAID'
+      paidAmount: number
+      notes?: string
+    }) =>
+      ipcRenderer.invoke(
+        'purchases:create',
+        purchase
+      )
+  },
   
   database: {
     getPath: () => ipcRenderer.invoke('database:getPath'),

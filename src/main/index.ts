@@ -7,6 +7,7 @@ import { getCategories,  addCategory, deleteCategory } from './categories'
 import { processOrder, getOrders, getOrderById } from './orders'
 import { backupDatabase, getDatabasePath, restoreDatabase } from './databaseBackup'
 import { getSuppliers, getArchivedSuppliers, getSupplierById, addSupplier, updateSupplier, deleteSupplier, archiveSupplier, restoreSupplier, hasPurchaseHistory } from './suppliers'
+import { getPurchases, getPurchaseById, getPurchasesBySupplier, createPurchase } from './purchase'
 
 function createWindow(): void {
   initDatabase()
@@ -106,10 +107,28 @@ app.whenReady().then(() => {
     }
   )
 
+  ipcMain.handle('purchases:getAll', () => {
+    return getPurchases()
+  })
+  ipcMain.handle('purchases:getById', (_, id: number) => {
+    return getPurchaseById(id)
+  })
+  ipcMain.handle(
+    'purchases:getBySupplier',
+    (_, supplierId: number) => {
+      return getPurchasesBySupplier(supplierId)
+    }
+  )
+  ipcMain.handle(
+    'purchases:create',
+    (_, purchase) => {
+      return createPurchase(purchase)
+    }
+  )
+
   ipcMain.handle('database:getPath', () => {
     return getDatabasePath()
   })
-
   ipcMain.handle('database:backup', async () => {
     const result = await dialog.showSaveDialog({
       title: 'Backup Inventory Database',
@@ -149,7 +168,6 @@ app.whenReady().then(() => {
       }
     }
   })
-
   ipcMain.handle('database:restore', async () => {
     const result = await dialog.showOpenDialog({
       title: 'Restore Inventory Database',
