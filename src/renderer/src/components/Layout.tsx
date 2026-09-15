@@ -21,6 +21,7 @@ const NAV_ITEMS = [
   { id: 'orders', label: 'Order History', icon: FiFileText, color: 'text-sky-500', activeBg: 'bg-sky-50', activeText: 'text-sky-700' },
   { id: 'suppliers', label: 'Suppliers', icon: FiUsers, color: 'text-violet-500', activeBg: 'bg-violet-50', activeText: 'text-violet-700' },
   { id: 'RecieveStock', label: 'Recieve Stock', icon: FiFileText, color: 'text-rose-500', activeBg: 'bg-rose-50', activeText: 'text-rose-700' },
+  { id: 'purchaseHistory', label: 'Purchase History', icon: FiFileText, color: 'text-rose-500', activeBg: 'bg-rose-50', activeText: 'text-rose-700' },
   { id: 'settings', label: 'Settings', icon: FiSettings, color: 'text-slate-500', activeBg: 'bg-slate-50', activeText: 'text-slate-700' },
 ]
 

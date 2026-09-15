@@ -7,6 +7,7 @@ import { OrderHistory } from './pages/OrderHistory'
 import { Settings } from './pages/Settings'
 import { Suppliers } from './pages/Suppliers'
 import ReceiveStock from './pages/RecieveStock'
+import { PurchaseHistory } from './pages/PurchaseHistory'
 
 export function App(): JSX.Element {
   const [activeTab, setActiveTab] = useState('pos')
@@ -19,6 +20,7 @@ export function App(): JSX.Element {
       {activeTab === 'orders' && <OrderHistory />}
       {activeTab === 'suppliers' && <Suppliers />}
       {activeTab === 'RecieveStock' && <ReceiveStock />}
+      {activeTab === 'purchaseHistory' && <PurchaseHistory />}
       {activeTab === 'settings' && <Settings />}
     </Layout>
   )
