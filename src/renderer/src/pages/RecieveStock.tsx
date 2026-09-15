@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Loader2 } from 'lucide-react'
+import { ArrowLeft, Check, Loader2 } from 'lucide-react'
 
 import SupplierSelect from '../components/RecieveStockPage/SupplierSelect'
 import PurchaseItemsTable from '../components/RecieveStockPage/PurchaseItemsTable'
@@ -42,6 +42,8 @@ export function ReceiveStock({
   const [isSaving, setIsSaving] = useState(false)
   const [error, setError] = useState('')
 
+  const [success, setSuccess] = useState('')
+
   useEffect(() => {
     const loadData = async (): Promise<void> => {
       try {
@@ -80,6 +82,14 @@ export function ReceiveStock({
     0
   )
 
+  useEffect(() => {
+    if (paymentStatus === 'PAID') {
+      setPaidAmount(total)
+    } else if (paymentStatus === 'UNPAID') {
+      setPaidAmount(0)
+    }
+  }, [total, paymentStatus])
+
   const handleStatusChange = (
     status: PaymentStatus
   ): void => {
@@ -93,82 +103,80 @@ export function ReceiveStock({
   }
 
   const handleSubmit = async (): Promise<void> => {
-    setError('')
+  setError('')
+  setSuccess('')
 
-    if (!supplierId) {
-      setError('Please select a supplier.')
-      return
-    }
-
-    if (items.length === 0) {
-      setError('Please add at least one product.')
-      return
-    }
-
-    const invalidItem = items.find(
-      (item) =>
-        item.productId <= 0 ||
-        item.quantity <= 0 ||
-        item.costPrice < 0
-    )
-
-    if (invalidItem) {
-      setError(
-        'Please complete all product rows correctly.'
-      )
-      return
-    }
-
-    if (total <= 0) {
-      setError(
-        'Purchase total must be greater than zero.'
-      )
-      return
-    }
-
-    if (paymentStatus === 'PARTIAL') {
-      if (
-        paidAmount <= 0 ||
-        paidAmount >= total
-      ) {
-        setError(
-          'Partial payment must be greater than zero and less than the total.'
-        )
-        return
-      }
-    }
-
-    try {
-      setIsSaving(true)
-
-      await window.api.purchases.create({
-        supplierId,
-        items: items.map((item) => ({
-          productId: item.productId,
-          quantity: item.quantity,
-          costPrice: item.costPrice
-        })),
-        paymentStatus,
-        paidAmount,
-        notes: notes.trim() || undefined
-      })
-
-      onSuccess?.()
-    } catch (err) {
-      console.error(
-        'Failed to receive stock:',
-        err
-      )
-
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Failed to receive stock.'
-      )
-    } finally {
-      setIsSaving(false)
-    }
+  if (!supplierId) {
+    setError('Please select a supplier.')
+    return
   }
+
+  if (items.length === 0) {
+    setError('Please add at least one product.')
+    return
+  }
+
+  if (items.some(
+    (item) =>
+      !Number.isInteger(item.quantity) ||
+      item.quantity <= 0 ||
+      !Number.isFinite(item.costPrice) ||
+      item.costPrice < 0
+  )) {
+    setError('Please enter valid quantities and cost prices.')
+    return
+  }
+
+  if (total <= 0) {
+    setError('Purchase total must be greater than zero.')
+    return
+  }
+
+  if (
+    paymentStatus === 'PARTIAL' &&
+    (paidAmount <= 0 || paidAmount >= total)
+  ) {
+    setError(
+      'For partial payment, paid amount must be greater than zero and less than the total.'
+    )
+    return
+  }
+
+  setIsSaving(true)
+
+  try {
+    await window.api.purchases.create({
+      supplierId,
+      items: items.map((item) => ({
+        productId: item.productId,
+        quantity: item.quantity,
+        costPrice: item.costPrice
+      })),
+      paymentStatus,
+      paidAmount,
+      notes
+    })
+
+    // Reset form
+    setSupplierId(null)
+    setItems([])
+    setPaymentStatus('PAID')
+    setPaidAmount(0)
+    setNotes('')
+
+    setSuccess('Stock received successfully.')
+    
+    onSuccess?.()
+  } catch (error) {
+    setError(
+      error instanceof Error
+        ? error.message
+        : 'Failed to receive stock.'
+    )
+  } finally {
+    setIsSaving(false)
+  }
+}
 
   if (isLoading) {
     return (
@@ -229,7 +237,7 @@ export function ReceiveStock({
             paidAmount={paidAmount}
             onStatusChange={handleStatusChange}
             onPaidAmountChange={setPaidAmount}
-            disabled={isSaving}
+            disabled={paymentStatus !== 'PARTIAL'}
           />
 
           <div>
@@ -252,6 +260,21 @@ export function ReceiveStock({
           {error && (
             <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-600">
               {error}
+            </div>
+          )}
+
+          {success && (
+            <div className="mb-5 flex items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3">
+              <div className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100">
+                <Check
+                  size={15}
+                  className="text-emerald-600"
+                />
+              </div>
+
+              <p className="text-sm font-medium text-emerald-700">
+                {success}
+              </p>
             </div>
           )}
         </div>
