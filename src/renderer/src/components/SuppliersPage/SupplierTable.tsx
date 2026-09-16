@@ -122,32 +122,27 @@ export function SupplierTable({
               </td>
 
               <td className="px-5 py-4">
-                <div className="flex justify-end items-center gap-1">
+                <div className="flex items-center justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => onEdit(supplier)}
-                    title="Edit supplier"
-                    className="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+                    className="text-indigo-600 hover:text-indigo-800 font-medium text-xs bg-indigo-50 hover:bg-indigo-100 px-3 py-1 rounded-md cursor-pointer"
                   >
-                    <Edit size={16} />
+                    Edit
                   </button>
-
                   <button
                     type="button"
                     onClick={() => onArchive(supplier)}
-                    title="Archive supplier"
-                    className="p-2 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50 cursor-pointer"
+                    className="text-amber-600 hover:text-amber-700 font-medium text-xs bg-amber-50 hover:bg-amber-100 px-3 py-1 rounded-md cursor-pointer"
                   >
-                    <Archive size={16} />
+                    Archive
                   </button>
-
                   <button
                     type="button"
                     onClick={() => onDelete(supplier)}
-                    title="Delete supplier"
-                    className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer"
+                    className="text-red-500 hover:text-red-700 font-medium text-xs bg-red-50 hover:bg-red-100 px-3 py-1 rounded-md cursor-pointer"
                   >
-                    <Trash2 size={16} />
+                    Delete
                   </button>
                 </div>
               </td>

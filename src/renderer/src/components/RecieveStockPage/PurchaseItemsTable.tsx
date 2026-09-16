@@ -249,7 +249,7 @@ export function PurchaseItemsTable({
                           onClick={() => removeItem(index)}
                           disabled={disabled}
                           aria-label="Remove product"
-                          className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="shrink-0 w-7 h-7 flex items-center justify-center rounded-md text-red-400 bg-red-50 hover:bg-red-100 hover:text-red-600 transition-colors cursor-pointer"
                         >
                           <Trash2 size={16} />
                         </button>
