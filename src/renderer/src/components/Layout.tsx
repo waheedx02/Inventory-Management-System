@@ -29,14 +29,20 @@ export function Layout({ children, activeTab, setActiveTab }: LayoutProps): JSX.
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-slate-50 text-slate-800">
       {/* Sidebar */}
-      <aside className="w-60 flex flex-col border-r border-slate-200 bg-white px-3 py-6 shrink-0">
-        <div className="px-3 mb-8 flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white text-xs font-bold shadow-sm shadow-indigo-200">
-            IM
+      <aside className="w-64 flex flex-col border-r border-slate-200 bg-white px-3 py-6 shrink-0">
+        <div className="px-3 mb-6 pb-5 flex items-center gap-3 border-b border-slate-100">
+          <div className="w-10 h-10 shrink-0 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-violet-600 flex items-center justify-center shadow-md shadow-indigo-500/25">
+            <span className="text-[13px] font-bold tracking-[0.08em] text-white">
+              ES
+            </span>
           </div>
-          <div>
-            <h1 className="text-sm font-semibold tracking-wide text-slate-900">Inventory App</h1>
-            <p className="text-xs text-slate-400">Manage your stock</p>
+          <div className="min-w-0">
+            <h1 className="text-[13px] font-semibold leading-tight tracking-tight text-slate-900">
+              Evolink Solutions
+            </h1>
+            <p className="mt-0.5 text-[11px] font-medium leading-tight text-slate-400">
+              Inventory Management System
+            </p>
           </div>
         </div>
 

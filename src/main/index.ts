@@ -1,7 +1,7 @@
 import { app, BrowserWindow, ipcMain, dialog } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
-import { initDatabase } from './database'
+import { closeDatabase, initDatabase } from './database'
 import { getProducts, getArchivedProducts, addProduct, deleteProduct, updateProduct, archiveProduct, restoreProduct, hasOrderHistory } from './products'
 import { getCategories,  addCategory, deleteCategory } from './categories'
 import { processOrder, getOrders, getOrderById } from './orders'
@@ -33,6 +33,10 @@ function createWindow(): void {
     mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
   }
 }
+
+app.on('will-quit', () => {
+  closeDatabase()
+})
 
 app.whenReady().then(() => {
   electronApp.setAppUserModelId('com.electron')
@@ -192,8 +196,11 @@ app.whenReady().then(() => {
         result.filePaths[0]
       )
 
-      app.relaunch()
-      app.exit(0)
+      // Reply to the renderer first, then restart the app.
+      setTimeout(() => {
+        app.relaunch()
+        app.quit()
+      }, 250)
 
       return {
         success: true,

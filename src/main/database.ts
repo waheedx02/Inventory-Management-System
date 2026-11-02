@@ -132,5 +132,3 @@ export function initDatabase(): void {
     `)
   }
 }
-
-export default db

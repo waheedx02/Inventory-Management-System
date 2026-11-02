@@ -109,11 +109,9 @@ export function Settings(): JSX.Element {
       }
 
       /*
-       * The main process should relaunch the Electron app
-       * after a successful restore.
-       *
-       * Therefore, normally the application will close/relaunch
-       * before this success message becomes visible.
+       * The main process schedules a relaunch right after a
+       * successful restore, so this success message may only
+       * be visible briefly.
        */
       setShowRestoreConfirm(false)
 

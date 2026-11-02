@@ -3,6 +3,12 @@ import path from 'path'
 import Database from 'better-sqlite3'
 import { db, dbPath, closeDatabase, reopenDatabase } from './database'
 
+// Tables that every legitimate inventory backup must contain.
+const REQUIRED_TABLES = ['products', 'orders', 'order_items']
+
+// SQLite journal files that must never survive a database swap.
+const JOURNAL_SUFFIXES = ['-wal', '-shm', '-journal']
+
 export async function backupDatabase(
   destinationPath: string
 ): Promise<void> {
@@ -42,6 +48,26 @@ export function validateDatabase(
       }
     }
 
+    const tables = new Set(
+      (
+        testDb
+          .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
+          .all() as { name: string }[]
+      ).map((table) => table.name)
+    )
+
+    const isInventoryDatabase = REQUIRED_TABLES.every(
+      (table) => tables.has(table)
+    )
+
+    if (!isInventoryDatabase) {
+      return {
+        valid: false,
+        error:
+          'The selected file is a SQLite database, but it is not an inventory backup.'
+      }
+    }
+
     return {
       valid: true
     }
@@ -54,6 +80,14 @@ export function validateDatabase(
     }
   } finally {
     testDb?.close()
+  }
+}
+
+function removeJournalFiles(): void {
+  for (const suffix of JOURNAL_SUFFIXES) {
+    fs.rmSync(`${dbPath}${suffix}`, {
+      force: true
+    })
   }
 }
 
@@ -70,7 +104,7 @@ export async function restoreDatabase(
     )
   }
 
-  // 1. Validate backup before touching current database
+  // 1. Validate the backup before touching the current database
   const validation = validateDatabase(sourcePath)
 
   if (!validation.valid) {
@@ -79,7 +113,7 @@ export async function restoreDatabase(
     )
   }
 
-  // 2. Create a safety backup of current database
+  // 2. Create a safety backup of the current database
   const timestamp = new Date()
     .toISOString()
     .replace(/[:.]/g, '-')
@@ -91,20 +125,46 @@ export async function restoreDatabase(
 
   await backupDatabase(safetyBackupPath)
 
-  // 3. Close active connection
-  closeDatabase()
+  // 3. Stage a copy next to the active database and validate the copy.
+  //    The active database stays untouched if anything fails here.
+  const stagedPath = path.join(
+    path.dirname(dbPath),
+    `inventory-restore-${process.pid}-${Date.now()}.tmp`
+  )
 
   try {
-    // 4. Replace active database
-    fs.copyFileSync(sourcePath, dbPath)
-  } catch (error) {
-    // Try to restore connection even if replacement fails
-    reopenDatabase()
+    fs.copyFileSync(sourcePath, stagedPath)
 
-    throw error
+    const stagedValidation = validateDatabase(stagedPath)
+
+    if (!stagedValidation.valid) {
+      throw new Error(
+        stagedValidation.error ||
+          'The copied backup failed validation.'
+      )
+    }
+
+    // 4. Swap the files while the connection is closed. The rename is
+    //    atomic on the same volume, so a crash cannot leave a half-written
+    //    active database behind.
+    closeDatabase()
+    removeJournalFiles()
+
+    try {
+      fs.renameSync(stagedPath, dbPath)
+    } catch (error) {
+      reopenDatabase()
+      throw error
+    }
+
+    removeJournalFiles()
+  } finally {
+    fs.rmSync(stagedPath, {
+      force: true
+    })
   }
 
-  // 5. Reopen database connection
+  // 5. Reopen so the app stays usable if the relaunch is prevented
   reopenDatabase()
 
   return safetyBackupPath
